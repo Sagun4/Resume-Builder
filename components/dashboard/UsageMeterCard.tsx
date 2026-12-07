@@ -18,11 +18,13 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
   const aiRatio = isPro
     ? 100
     : Math.min(100, (usage.aiUsesThisMonth / PRICING.free.limits.aiUsesPerMonth) * 100);
-  const pdfRatio = isPro
+  const printRatio = isPro
     ? 100
     : Math.min(
         100,
-        (usage.pdfExportsThisMonth / PRICING.free.limits.pdfDownloadsPerMonth) * 100
+        (usage.printDialogOpensThisMonth /
+          PRICING.free.limits.printDialogOpensPerMonth) *
+          100
       );
 
   return (
@@ -103,24 +105,24 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
           </p>
         </div>
 
-        {/* PDF Exports */}
+        {/* PDF Print-Dialog Opens */}
         <div>
           <div className="flex items-baseline justify-between font-mono text-[10px] tracking-[0.12em] uppercase">
-            <span className="text-[#52524E]">PDF DOWNLOADS</span>
+            <span className="text-[#52524E]">PDF PRINT OPENS</span>
             <span className="font-bold text-[#0E0E0E] tabular-nums">
               {isPro
-                ? `${usage.pdfExportsThisMonth} / ∞`
-                : `${usage.pdfExportsThisMonth} / ${PRICING.free.limits.pdfDownloadsPerMonth}`}
+                ? `${usage.printDialogOpensThisMonth} / ∞`
+                : `${usage.printDialogOpensThisMonth} / ${PRICING.free.limits.printDialogOpensPerMonth}`}
             </span>
           </div>
           <div className="mt-2 h-[4px] w-full bg-[#0E0E0E]/10">
             <div
               className="h-full bg-[#0E0E0E] transition-all duration-300"
-              style={{ width: `${pdfRatio}%` }}
+              style={{ width: `${printRatio}%` }}
             />
           </div>
           <p className="mt-1.5 text-[11px] text-[#666660]">
-            Text-selectable US Letter &amp; A4 exports
+            Counts each US Letter &amp; A4 print-dialog open
           </p>
         </div>
       </div>

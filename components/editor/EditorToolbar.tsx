@@ -26,7 +26,7 @@ interface EditorToolbarProps {
   templateId: TemplateId;
   themeConfig: ThemeConfig;
   atsScore: number;
-  saveStatus: "saved" | "saving";
+  saveStatus: "saved" | "saving" | "error";
   readOnly: boolean;
   atsOpen: boolean;
   exportingPdf: boolean;
@@ -35,6 +35,7 @@ interface EditorToolbarProps {
   onChangeTheme: (themeConfig: ThemeConfig) => void;
   onToggleAtsPanel: () => void;
   onExportPdf: () => void;
+  onRetrySave: () => void;
   onProTemplateBlocked: () => void;
 }
 
@@ -52,6 +53,7 @@ export function EditorToolbar({
   onChangeTheme,
   onToggleAtsPanel,
   onExportPdf,
+  onRetrySave,
   onProTemplateBlocked,
 }: EditorToolbarProps) {
   const { canUseTemplate } = useMockWorkspace();
@@ -91,13 +93,28 @@ export function EditorToolbar({
             className="min-w-0 flex-1 border border-transparent bg-transparent px-1.5 py-1 text-[14px] font-bold text-[#0E0E0E] outline-none hover:border-[#0E0E0E]/20 focus:border-[#0E0E0E] focus:bg-white sm:max-w-[320px] sm:text-[15px]"
           />
 
-          <span className="hidden shrink-0 font-mono text-[9.5px] tracking-[0.14em] text-[#666660] uppercase sm:inline">
-            {readOnly
-              ? "READ-ONLY"
-              : saveStatus === "saving"
-                ? "SAVING..."
-                : "SAVED"}
-          </span>
+          {!readOnly && saveStatus === "error" ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#991b1b] uppercase">
+                UNSAVED
+              </span>
+              <button
+                type="button"
+                onClick={onRetrySave}
+                className="border border-[#991b1b] bg-white px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.12em] text-[#991b1b] uppercase hover:bg-[#991b1b] hover:text-white"
+              >
+                RETRY
+              </button>
+            </div>
+          ) : (
+            <span className="hidden shrink-0 font-mono text-[9.5px] tracking-[0.14em] text-[#666660] uppercase sm:inline">
+              {readOnly
+                ? "READ-ONLY"
+                : saveStatus === "saving"
+                  ? "SAVING..."
+                  : "SAVED"}
+            </span>
+          )}
         </div>
 
         {/* Right: Template/Theme Popover, ATS Drawer Toggle, Export PDF */}

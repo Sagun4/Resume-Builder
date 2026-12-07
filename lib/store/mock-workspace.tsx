@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -35,7 +36,54 @@ interface PersistedWorkspace {
   usage: UsageCounters;
 }
 
-function getDefaultWorkspace(): PersistedWorkspace {
+function getCurrentUtcMonth(): string {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function normalizeUsageForMonth(
+  usage: Partial<UsageCounters> & { pdfExportsThisMonth?: number },
+  currentMonth: string
+): UsageCounters {
+  if (usage.monthUtc !== currentMonth) {
+    return {
+      monthUtc: currentMonth,
+      aiUsesThisMonth: 0,
+      printDialogOpensThisMonth: 0,
+    };
+  }
+  return {
+    monthUtc: currentMonth,
+    aiUsesThisMonth: usage.aiUsesThisMonth ?? 0,
+    printDialogOpensThisMonth:
+      usage.printDialogOpensThisMonth ?? usage.pdfExportsThisMonth ?? 0,
+  };
+}
+
+function parseStoredWorkspace(
+  raw: string | null,
+  currentMonth: string
+): PersistedWorkspace | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as PersistedWorkspace & {
+      usage?: Partial<UsageCounters> & { pdfExportsThisMonth?: number };
+    };
+    if (parsed && parsed.user && Array.isArray(parsed.resumes) && parsed.usage) {
+      return {
+        ...parsed,
+        usage: normalizeUsageForMonth(parsed.usage, currentMonth),
+      };
+    }
+  } catch {
+    // Ignore malformed localStorage
+  }
+  return null;
+}
+
+function getDefaultWorkspace(monthUtc = ""): PersistedWorkspace {
   return {
     user: {
       fullName: "Elena Vance",
@@ -46,8 +94,9 @@ function getDefaultWorkspace(): PersistedWorkspace {
     },
     resumes: createSeedResumes(),
     usage: {
+      monthUtc,
       aiUsesThisMonth: 3,
-      pdfExportsThisMonth: 0,
+      printDialogOpensThisMonth: 0,
     },
   };
 }
@@ -56,8 +105,10 @@ export type EntitlementBlockReason =
   | "resume_limit"
   | "pro_template"
   | "ai_quota"
-  | "pdf_quota"
+  | "print_quota"
   | "read_only_resume";
+
+export type PersistResult = { ok: true } | { ok: false; error: string };
 
 export interface MockWorkspaceContextValue {
   hydrated: boolean;
@@ -69,17 +120,23 @@ export interface MockWorkspaceContextValue {
   canCreateResume: boolean;
   canUseTemplate: (templateId: TemplateId) => boolean;
   remainingAiUses: number;
-  remainingPdfExports: number;
+  remainingPrintDialogOpens: number;
   createResume: (options: {
     title: string;
     mode: "starter" | "blank";
     templateId?: TemplateId;
-  }) => { ok: true; resume: ResumeRecord } | { ok: false; reason: EntitlementBlockReason };
+  }) =>
+    | { ok: true; resume: ResumeRecord }
+    | { ok: false; reason: EntitlementBlockReason }
+    | { ok: false; reason: "storage_error"; error: string };
   duplicateResume: (
     id: string,
     options?: { keepTargetJob?: boolean }
-  ) => { ok: true; resume: ResumeRecord } | { ok: false; reason: EntitlementBlockReason };
-  deleteResume: (id: string) => void;
+  ) =>
+    | { ok: true; resume: ResumeRecord }
+    | { ok: false; reason: EntitlementBlockReason }
+    | { ok: false; reason: "storage_error"; error: string };
+  deleteResume: (id: string) => PersistResult;
   updateResume: (
     id: string,
     patch: Partial<{
@@ -90,11 +147,14 @@ export interface MockWorkspaceContextValue {
       content: ResumeContent;
       targetJob: TargetJob;
     }>
-  ) => void;
+  ) => PersistResult;
   consumeAiQuota: () => { ok: true } | { ok: false; reason: "ai_quota" };
-  consumePdfQuota: (
+  checkPrintDialogQuota: (
     templateId: TemplateId
-  ) => { ok: true } | { ok: false; reason: "pro_template" | "pdf_quota" };
+  ) => { ok: true } | { ok: false; reason: "pro_template" | "print_quota" };
+  consumePrintDialogQuota: (
+    templateId: TemplateId
+  ) => { ok: true } | { ok: false; reason: "pro_template" | "print_quota" };
   setPlan: (plan: PlanTier) => void;
   updateUserProfile: (patch: Partial<Pick<UserProfileMock, "fullName" | "email">>) => void;
   resetDemoWorkspace: () => void;
@@ -109,37 +169,148 @@ function makeId(prefix: string): string {
 export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedWorkspace>(() => getDefaultWorkspace());
   const [hydrated, setHydrated] = useState(false);
+  const stateRef = useRef<PersistedWorkspace>(state);
 
-  // Hydrate cleanly from localStorage once on mount
   useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  const readLatestWorkspace = useCallback((currentMonth: string): PersistedWorkspace => {
+    try {
+      const fromStorage = parseStoredWorkspace(
+        window.localStorage.getItem(STORAGE_KEY),
+        currentMonth
+      );
+      if (fromStorage) return fromStorage;
+    } catch {
+      // Ignore storage read errors
+    }
+    const fallback = stateRef.current;
+    return {
+      ...fallback,
+      usage: normalizeUsageForMonth(fallback.usage, currentMonth),
+    };
+  }, []);
+
+  const writeWorkspace = useCallback((next: PersistedWorkspace): PersistResult => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch (err) {
+      const error =
+        err instanceof DOMException && err.name === "QuotaExceededError"
+          ? "Browser storage is full. Free up space and retry saving."
+          : "Unable to save changes to browser storage. Check storage access and retry.";
+      return { ok: false, error };
+    }
+    stateRef.current = next;
+    setState(next);
+    return { ok: true };
+  }, []);
+
+  const commitWorkspaceUpdate = useCallback(
+    (updater: (latest: PersistedWorkspace) => PersistedWorkspace): PersistResult => {
+      const currentMonth = getCurrentUtcMonth();
+      const latest = readLatestWorkspace(currentMonth);
+      const next = updater(latest);
+      return writeWorkspace(next);
+    },
+    [readLatestWorkspace, writeWorkspace]
+  );
+
+  // Hydrate cleanly from localStorage once on mount and reset expired UTC month counters
+  useEffect(() => {
+    const currentMonth = getCurrentUtcMonth();
+    let stored: PersistedWorkspace | null = null;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PersistedWorkspace;
-        if (parsed && parsed.user && Array.isArray(parsed.resumes) && parsed.usage) {
-          // Defer update to avoid synchronous setState-in-effect lint warnings
-          queueMicrotask(() => {
-            setState(parsed);
-            setHydrated(true);
-          });
-          return;
+      stored = parseStoredWorkspace(raw, currentMonth);
+      if (stored) {
+        const serialized = JSON.stringify(stored);
+        if (raw !== serialized) {
+          window.localStorage.setItem(STORAGE_KEY, serialized);
         }
       }
     } catch {
       // Ignore malformed localStorage
     }
-    queueMicrotask(() => setHydrated(true));
-  }, []);
 
-  // Persist changes after hydration
-  useEffect(() => {
-    if (!hydrated) return;
+    if (stored) {
+      const hydratedState = stored;
+      queueMicrotask(() => {
+        stateRef.current = hydratedState;
+        setState(hydratedState);
+        setHydrated(true);
+      });
+      return;
+    }
+
+    const seeded = getDefaultWorkspace(currentMonth);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
     } catch {
       // Ignore storage quota errors
     }
-  }, [state, hydrated]);
+    queueMicrotask(() => {
+      stateRef.current = seeded;
+      setState(seeded);
+      setHydrated(true);
+    });
+  }, []);
+
+  // Reload workspace immediately when another tab saves changes
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== STORAGE_KEY) return;
+      const currentMonth = getCurrentUtcMonth();
+      const synced =
+        parseStoredWorkspace(event.newValue, currentMonth) ??
+        getDefaultWorkspace(currentMonth);
+      stateRef.current = synced;
+      setState(synced);
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  // Detect UTC month rollover while workspace stays open without touching other tabs' saves
+  useEffect(() => {
+    if (!hydrated) return;
+
+    const syncUtcMonth = () => {
+      const currentMonth = getCurrentUtcMonth();
+      let raw: string | null = null;
+      try {
+        raw = window.localStorage.getItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage read errors
+      }
+      const latest = readLatestWorkspace(currentMonth);
+      if (stateRef.current.usage.monthUtc !== currentMonth) {
+        writeWorkspace(latest);
+        return;
+      }
+      if (raw && raw !== JSON.stringify(latest)) {
+        writeWorkspace(latest);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncUtcMonth();
+      }
+    };
+
+    const intervalId = window.setInterval(syncUtcMonth, 60_000);
+    window.addEventListener("focus", syncUtcMonth);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", syncUtcMonth);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [hydrated, readLatestWorkspace, writeWorkspace]);
 
   // Plan.md Section 5.4: On downgraded Free with >1 resumes, only the 1 most-recently-updated resume is editable
   const editableResumeId = useMemo(() => {
@@ -175,12 +346,13 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
       ? Infinity
       : Math.max(0, PRICING.free.limits.aiUsesPerMonth - state.usage.aiUsesThisMonth);
 
-  const remainingPdfExports =
+  const remainingPrintDialogOpens =
     state.user.plan === "pro"
       ? Infinity
       : Math.max(
           0,
-          PRICING.free.limits.pdfDownloadsPerMonth - state.usage.pdfExportsThisMonth
+          PRICING.free.limits.printDialogOpensPerMonth -
+            state.usage.printDialogOpensThisMonth
         );
 
   const createResume = useCallback(
@@ -188,13 +360,24 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
       title: string;
       mode: "starter" | "blank";
       templateId?: TemplateId;
-    }): { ok: true; resume: ResumeRecord } | { ok: false; reason: EntitlementBlockReason } => {
-      if (state.user.plan === "free" && state.resumes.length >= PRICING.free.limits.maxResumes) {
+    }):
+      | { ok: true; resume: ResumeRecord }
+      | { ok: false; reason: EntitlementBlockReason }
+      | { ok: false; reason: "storage_error"; error: string } => {
+      const latest = readLatestWorkspace(getCurrentUtcMonth());
+      if (
+        latest.user.plan === "free" &&
+        latest.resumes.length >= PRICING.free.limits.maxResumes
+      ) {
+        stateRef.current = latest;
+        setState(latest);
         return { ok: false, reason: "resume_limit" };
       }
 
       const desiredTemplate = options.templateId ?? "standard";
-      if (state.user.plan === "free" && desiredTemplate !== "standard") {
+      if (latest.user.plan === "free" && desiredTemplate !== "standard") {
+        stateRef.current = latest;
+        setState(latest);
         return { ok: false, reason: "pro_template" };
       }
 
@@ -214,27 +397,41 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
         updatedAt: now,
       };
 
-      setState((prev) => ({
-        ...prev,
-        resumes: [newResume, ...prev.resumes],
-      }));
+      const persisted = writeWorkspace({
+        ...latest,
+        resumes: [newResume, ...latest.resumes],
+      });
+      if (!persisted.ok) {
+        return { ok: false, reason: "storage_error", error: persisted.error };
+      }
 
       return { ok: true, resume: newResume };
     },
-    [state.user.plan, state.resumes.length]
+    [readLatestWorkspace, writeWorkspace]
   );
 
   const duplicateResume = useCallback(
     (
       id: string,
       options?: { keepTargetJob?: boolean }
-    ): { ok: true; resume: ResumeRecord } | { ok: false; reason: EntitlementBlockReason } => {
-      if (state.user.plan === "free" && state.resumes.length >= PRICING.free.limits.maxResumes) {
+    ):
+      | { ok: true; resume: ResumeRecord }
+      | { ok: false; reason: EntitlementBlockReason }
+      | { ok: false; reason: "storage_error"; error: string } => {
+      const latest = readLatestWorkspace(getCurrentUtcMonth());
+      if (
+        latest.user.plan === "free" &&
+        latest.resumes.length >= PRICING.free.limits.maxResumes
+      ) {
+        stateRef.current = latest;
+        setState(latest);
         return { ok: false, reason: "resume_limit" };
       }
 
-      const source = state.resumes.find((r) => r.id === id);
+      const source = latest.resumes.find((r) => r.id === id);
       if (!source) {
+        stateRef.current = latest;
+        setState(latest);
         return { ok: false, reason: "resume_limit" };
       }
 
@@ -250,22 +447,28 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
         updatedAt: now,
       };
 
-      setState((prev) => ({
-        ...prev,
-        resumes: [cloned, ...prev.resumes],
-      }));
+      const persisted = writeWorkspace({
+        ...latest,
+        resumes: [cloned, ...latest.resumes],
+      });
+      if (!persisted.ok) {
+        return { ok: false, reason: "storage_error", error: persisted.error };
+      }
 
       return { ok: true, resume: cloned };
     },
-    [state.user.plan, state.resumes]
+    [readLatestWorkspace, writeWorkspace]
   );
 
-  const deleteResume = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      resumes: prev.resumes.filter((r) => r.id !== id),
-    }));
-  }, []);
+  const deleteResume = useCallback(
+    (id: string): PersistResult => {
+      return commitWorkspaceUpdate((latest) => ({
+        ...latest,
+        resumes: latest.resumes.filter((r) => r.id !== id),
+      }));
+    },
+    [commitWorkspaceUpdate]
+  );
 
   const updateResume = useCallback(
     (
@@ -278,11 +481,11 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
         content: ResumeContent;
         targetJob: TargetJob;
       }>
-    ) => {
+    ): PersistResult => {
       const now = new Date().toISOString();
-      setState((prev) => ({
-        ...prev,
-        resumes: prev.resumes.map((r) =>
+      return commitWorkspaceUpdate((latest) => ({
+        ...latest,
+        resumes: latest.resumes.map((r) =>
           r.id === id
             ? {
                 ...r,
@@ -293,88 +496,126 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    []
+    [commitWorkspaceUpdate]
   );
 
   const consumeAiQuota = useCallback(():
     | { ok: true }
     | { ok: false; reason: "ai_quota" } => {
+    const latest = readLatestWorkspace(getCurrentUtcMonth());
     if (
-      state.user.plan === "free" &&
-      state.usage.aiUsesThisMonth >= PRICING.free.limits.aiUsesPerMonth
+      latest.user.plan === "free" &&
+      latest.usage.aiUsesThisMonth >= PRICING.free.limits.aiUsesPerMonth
     ) {
+      stateRef.current = latest;
+      setState(latest);
       return { ok: false, reason: "ai_quota" };
     }
-    setState((prev) => ({
-      ...prev,
+    writeWorkspace({
+      ...latest,
       usage: {
-        ...prev.usage,
-        aiUsesThisMonth: prev.usage.aiUsesThisMonth + 1,
+        ...latest.usage,
+        aiUsesThisMonth: latest.usage.aiUsesThisMonth + 1,
       },
-    }));
+    });
     return { ok: true };
-  }, [state.user.plan, state.usage.aiUsesThisMonth]);
+  }, [readLatestWorkspace, writeWorkspace]);
 
-  const consumePdfQuota = useCallback(
+  const checkPrintDialogQuota = useCallback(
     (
       templateId: TemplateId
-    ): { ok: true } | { ok: false; reason: "pro_template" | "pdf_quota" } => {
-      if (state.user.plan === "free" && templateId !== "standard") {
+    ): { ok: true } | { ok: false; reason: "pro_template" | "print_quota" } => {
+      const currentMonth = getCurrentUtcMonth();
+      const latest = readLatestWorkspace(currentMonth);
+      if (stateRef.current.usage.monthUtc !== currentMonth) {
+        writeWorkspace(latest);
+      } else {
+        stateRef.current = latest;
+        setState(latest);
+      }
+      if (latest.user.plan === "free" && templateId !== "standard") {
         return { ok: false, reason: "pro_template" };
       }
       if (
-        state.user.plan === "free" &&
-        state.usage.pdfExportsThisMonth >= PRICING.free.limits.pdfDownloadsPerMonth
+        latest.user.plan === "free" &&
+        latest.usage.printDialogOpensThisMonth >=
+          PRICING.free.limits.printDialogOpensPerMonth
       ) {
-        return { ok: false, reason: "pdf_quota" };
+        return { ok: false, reason: "print_quota" };
       }
-      setState((prev) => ({
-        ...prev,
-        usage: {
-          ...prev.usage,
-          pdfExportsThisMonth: prev.usage.pdfExportsThisMonth + 1,
-        },
-      }));
       return { ok: true };
     },
-    [state.user.plan, state.usage.pdfExportsThisMonth]
+    [readLatestWorkspace, writeWorkspace]
   );
 
-  const setPlan = useCallback((plan: PlanTier) => {
-    const nextRenewal = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    setState((prev) => ({
-      ...prev,
-      user: {
-        ...prev.user,
-        plan,
-        subscriptionStatus: plan === "pro" ? "active" : "canceled",
-        currentPeriodEnd: plan === "pro" ? nextRenewal : null,
-      },
-    }));
-  }, []);
+  const consumePrintDialogQuota = useCallback(
+    (
+      templateId: TemplateId
+    ): { ok: true } | { ok: false; reason: "pro_template" | "print_quota" } => {
+      const currentMonth = getCurrentUtcMonth();
+      const latest = readLatestWorkspace(currentMonth);
+      if (latest.user.plan === "free" && templateId !== "standard") {
+        if (stateRef.current.usage.monthUtc !== currentMonth) {
+          writeWorkspace(latest);
+        } else {
+          stateRef.current = latest;
+          setState(latest);
+        }
+        return { ok: false, reason: "pro_template" };
+      }
+      if (
+        latest.user.plan === "free" &&
+        latest.usage.printDialogOpensThisMonth >=
+          PRICING.free.limits.printDialogOpensPerMonth
+      ) {
+        stateRef.current = latest;
+        setState(latest);
+        return { ok: false, reason: "print_quota" };
+      }
+      writeWorkspace({
+        ...latest,
+        usage: {
+          ...latest.usage,
+          printDialogOpensThisMonth: latest.usage.printDialogOpensThisMonth + 1,
+        },
+      });
+      return { ok: true };
+    },
+    [readLatestWorkspace, writeWorkspace]
+  );
+
+  const setPlan = useCallback(
+    (plan: PlanTier) => {
+      const nextRenewal = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      commitWorkspaceUpdate((latest) => ({
+        ...latest,
+        user: {
+          ...latest.user,
+          plan,
+          subscriptionStatus: plan === "pro" ? "active" : "canceled",
+          currentPeriodEnd: plan === "pro" ? nextRenewal : null,
+        },
+      }));
+    },
+    [commitWorkspaceUpdate]
+  );
 
   const updateUserProfile = useCallback(
     (patch: Partial<Pick<UserProfileMock, "fullName" | "email">>) => {
-      setState((prev) => ({
-        ...prev,
+      commitWorkspaceUpdate((latest) => ({
+        ...latest,
         user: {
-          ...prev.user,
+          ...latest.user,
           ...patch,
         },
       }));
     },
-    []
+    [commitWorkspaceUpdate]
   );
 
   const resetDemoWorkspace = useCallback(() => {
-    const fresh = getDefaultWorkspace();
-    setState(fresh);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+    writeWorkspace(getDefaultWorkspace(getCurrentUtcMonth()));
+  }, [writeWorkspace]);
 
   const value = useMemo<MockWorkspaceContextValue>(
     () => ({
@@ -387,13 +628,14 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
       canCreateResume,
       canUseTemplate,
       remainingAiUses,
-      remainingPdfExports,
+      remainingPrintDialogOpens,
       createResume,
       duplicateResume,
       deleteResume,
       updateResume,
       consumeAiQuota,
-      consumePdfQuota,
+      checkPrintDialogQuota,
+      consumePrintDialogQuota,
       setPlan,
       updateUserProfile,
       resetDemoWorkspace,
@@ -406,13 +648,14 @@ export function MockWorkspaceProvider({ children }: { children: ReactNode }) {
       canCreateResume,
       canUseTemplate,
       remainingAiUses,
-      remainingPdfExports,
+      remainingPrintDialogOpens,
       createResume,
       duplicateResume,
       deleteResume,
       updateResume,
       consumeAiQuota,
-      consumePdfQuota,
+      checkPrintDialogQuota,
+      consumePrintDialogQuota,
       setPlan,
       updateUserProfile,
       resetDemoWorkspace,

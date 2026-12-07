@@ -36,11 +36,11 @@ const REASON_COPY: Record<
     detail:
       "You've used all 10 Free AI generations this month. Upgrade to Pro for unlimited bullet rewrites, summaries, and job-description keyword scans.",
   },
-  pdf_quota: {
-    eyebrow: "MONTHLY PDF LIMIT (2/2)",
-    title: "UNLIMITED PDF EXPORTS",
+  print_quota: {
+    eyebrow: "MONTHLY PRINT LIMIT (2/2)",
+    title: "UNLIMITED PDF PRINT OPENS",
     detail:
-      "You've used both Free PDF exports this month. Upgrade to Pro for unlimited text-selectable US Letter & A4 PDF downloads.",
+      "You've used both Free PDF print-dialog opens this month. Upgrade to Pro for unlimited US Letter & A4 print-to-PDF sessions.",
   },
   read_only_resume: {
     eyebrow: "READ-ONLY RESUME PRESERVATION",

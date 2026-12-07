@@ -23,17 +23,23 @@ export function CreateResumeModal({
   const [title, setTitle] = useState("Product Engineer — Tailored Copy");
   const [mode, setMode] = useState<"starter" | "blank">("starter");
   const [templateId, setTemplateId] = useState<TemplateId>("standard");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!open) return null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     const res = createResume({
       title: title.trim() || "Untitled Resume",
       mode,
       templateId,
     });
     if (!res.ok) {
+      if (res.reason === "storage_error") {
+        setErrorMessage(res.error);
+        return;
+      }
       onClose();
       onProRequired();
       return;
@@ -73,6 +79,14 @@ export function CreateResumeModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 p-6">
+          {errorMessage && (
+            <p
+              role="alert"
+              className="border border-[#991b1b] bg-[#991b1b]/10 px-3.5 py-2.5 font-mono text-[10.5px] text-[#991b1b]"
+            >
+              {errorMessage}
+            </p>
+          )}
           <div>
             <label
               htmlFor="new-resume-title"

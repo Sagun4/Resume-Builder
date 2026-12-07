@@ -18,6 +18,7 @@ export interface ResumePreviewSheetProps {
   sectionConfig: SectionConfigItem[];
   content: ResumeContent;
   showPageBoundary?: boolean;
+  unit?: "px" | "pt";
 }
 
 export function ResumePreviewSheet({
@@ -26,6 +27,7 @@ export function ResumePreviewSheet({
   sectionConfig,
   content,
   showPageBoundary = false,
+  unit = "px",
 }: ResumePreviewSheetProps) {
   const page = PAGE_DIMENSIONS[themeConfig.pageSize];
   const baseFontPt = FONT_SIZE_PT[themeConfig.fontSize];
@@ -34,8 +36,22 @@ export function ResumePreviewSheet({
 
   const isCompact = templateId === "compact";
   const isModern = templateId === "modern";
+  const isPrintUnits = unit === "pt";
+  const u = (value: number) => `${value}${unit}`;
 
-  // Convert pt to px at 1pt = 1px inside the exact 612x792 / 595x842 coordinate system
+  // Screen preview uses 1pt = 1px inside the scaled 612x792 / 595x842 viewport;
+  // print-only sheet uses physical CSS units (in/mm/pt) to fill Letter or A4 cleanly.
+  const pageWidth = isPrintUnits
+    ? themeConfig.pageSize === "A4"
+      ? "210mm"
+      : "8.5in"
+    : u(page.widthPt);
+  const pageMinHeight = isPrintUnits
+    ? themeConfig.pageSize === "A4"
+      ? "297mm"
+      : "11in"
+    : u(page.heightPt);
+
   const bodySize = isCompact ? baseFontPt - 0.6 : baseFontPt;
   const headingSize = isCompact ? bodySize + 0.5 : bodySize + 1;
   const nameSize = isCompact ? bodySize + 8 : isModern ? bodySize + 10 : bodySize + 9;
@@ -56,10 +72,10 @@ export function ResumePreviewSheet({
       return (
         <h2
           style={{
-            fontSize: `${headingSize}px`,
+            fontSize: u(headingSize),
             color: accent,
             letterSpacing: "0.14em",
-            marginBottom: isCompact ? "4px" : "6px",
+            marginBottom: u(isCompact ? 4 : 6),
           }}
           className="font-extrabold uppercase"
         >
@@ -72,12 +88,12 @@ export function ResumePreviewSheet({
       return (
         <h2
           style={{
-            fontSize: `${headingSize}px`,
+            fontSize: u(headingSize),
             color: accent,
-            borderBottom: `1px solid ${accent}33`,
+            borderBottom: `${u(1)} solid ${accent}33`,
             letterSpacing: "0.12em",
-            paddingBottom: "2px",
-            marginBottom: "5px",
+            paddingBottom: u(2),
+            marginBottom: u(5),
           }}
           className="font-bold uppercase"
         >
@@ -90,12 +106,12 @@ export function ResumePreviewSheet({
     return (
       <h2
         style={{
-          fontSize: `${headingSize}px`,
+          fontSize: u(headingSize),
           color: accent,
-          borderBottom: `1px solid #D1D5DB`,
+          borderBottom: `${u(1)} solid #D1D5DB`,
           letterSpacing: "0.12em",
-          paddingBottom: "3px",
-          marginBottom: "7px",
+          paddingBottom: u(3),
+          marginBottom: u(7),
         }}
         className="font-bold uppercase"
       >
@@ -109,11 +125,11 @@ export function ResumePreviewSheet({
       case "summary": {
         if (!content.summary.trim()) return null;
         return (
-          <section key="summary" style={{ marginTop: `${sectionGap}px` }}>
+          <section key="summary" style={{ marginTop: u(sectionGap) }}>
             {renderSectionTitle("Professional Summary")}
             <p
               style={{
-                fontSize: `${bodySize}px`,
+                fontSize: u(bodySize),
                 lineHeight,
                 color: "#1F2937",
               }}
@@ -134,9 +150,9 @@ export function ResumePreviewSheet({
         if (validExp.length === 0) return null;
 
         return (
-          <section key="experience" style={{ marginTop: `${sectionGap}px` }}>
+          <section key="experience" style={{ marginTop: u(sectionGap) }}>
             {renderSectionTitle("Work Experience")}
-            <div style={{ display: "flex", flexDirection: "column", gap: `${itemGap}px` }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: u(itemGap) }}>
               {validExp.map((exp) => {
                 const dateLabel = [
                   exp.startDate.trim(),
@@ -152,15 +168,18 @@ export function ResumePreviewSheet({
                     style={
                       isModern
                         ? {
-                            borderLeft: "1.5px solid #E5E7EB",
-                            paddingLeft: "10px",
+                            borderLeft: `${u(1.5)} solid #E5E7EB`,
+                            paddingLeft: u(10),
                           }
                         : undefined
                     }
                   >
                     {isCompact ? (
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p style={{ fontSize: `${bodySize + 0.4}px`, color: "#111827" }}>
+                      <div
+                        className="flex items-baseline justify-between"
+                        style={{ gap: u(12) }}
+                      >
+                        <p style={{ fontSize: u(bodySize + 0.4), color: "#111827" }}>
                           <strong className="font-bold">
                             {exp.company || "Company"}
                           </strong>
@@ -178,7 +197,7 @@ export function ResumePreviewSheet({
                         </p>
                         {dateLabel && (
                           <span
-                            style={{ fontSize: `${bodySize - 0.8}px`, color: "#6B7280" }}
+                            style={{ fontSize: u(bodySize - 0.8), color: "#6B7280" }}
                             className="shrink-0 font-medium"
                           >
                             {dateLabel}
@@ -187,9 +206,12 @@ export function ResumePreviewSheet({
                       </div>
                     ) : (
                       <>
-                        <div className="flex items-baseline justify-between gap-3">
+                        <div
+                          className="flex items-baseline justify-between"
+                          style={{ gap: u(12) }}
+                        >
                           <p
-                            style={{ fontSize: `${bodySize + 0.7}px`, color: "#111827" }}
+                            style={{ fontSize: u(bodySize + 0.7), color: "#111827" }}
                             className="font-bold"
                           >
                             {exp.role || "Role Title"}
@@ -202,7 +224,7 @@ export function ResumePreviewSheet({
                           </p>
                           {dateLabel && (
                             <span
-                              style={{ fontSize: `${bodySize - 0.6}px`, color: "#4B5563" }}
+                              style={{ fontSize: u(bodySize - 0.6), color: "#4B5563" }}
                               className="shrink-0"
                             >
                               {dateLabel}
@@ -210,9 +232,12 @@ export function ResumePreviewSheet({
                           )}
                         </div>
                         {(!isModern || exp.location) && (
-                          <div className="flex items-baseline justify-between gap-3">
+                          <div
+                            className="flex items-baseline justify-between"
+                            style={{ gap: u(12) }}
+                          >
                             <p
-                              style={{ fontSize: `${bodySize - 0.2}px`, color: "#374151" }}
+                              style={{ fontSize: u(bodySize - 0.2), color: "#374151" }}
                               className="font-medium"
                             >
                               {!isModern ? exp.company : ""}
@@ -227,16 +252,19 @@ export function ResumePreviewSheet({
                     {nonEmptyBullets.length > 0 && (
                       <ul
                         style={{
-                          marginTop: isCompact ? "3px" : "4px",
-                          paddingLeft: isModern ? "0px" : "14px",
-                          fontSize: `${bodySize}px`,
+                          marginTop: u(isCompact ? 3 : 4),
+                          paddingLeft: u(isModern ? 0 : 14),
+                          fontSize: u(bodySize),
                           lineHeight,
                           color: "#1F2937",
                         }}
-                        className={isModern ? "space-y-1" : "list-disc space-y-1"}
+                        className={isModern ? undefined : "list-disc"}
                       >
                         {nonEmptyBullets.map((bullet, idx) => (
-                          <li key={`${exp.id}-b-${idx}`}>
+                          <li
+                            key={`${exp.id}-b-${idx}`}
+                            style={{ marginTop: idx > 0 ? u(4) : undefined }}
+                          >
                             {isModern ? "— " : ""}
                             {bullet}
                           </li>
@@ -258,9 +286,15 @@ export function ResumePreviewSheet({
         if (validEdu.length === 0) return null;
 
         return (
-          <section key="education" style={{ marginTop: `${sectionGap}px` }}>
+          <section key="education" style={{ marginTop: u(sectionGap) }}>
             {renderSectionTitle("Education")}
-            <div style={{ display: "flex", flexDirection: "column", gap: `${Math.max(5, itemGap - 2)}px` }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: u(Math.max(5, itemGap - 2)),
+              }}
+            >
               {validEdu.map((edu) => {
                 const dateLabel = [edu.startDate.trim(), edu.endDate.trim()]
                   .filter(Boolean)
@@ -271,9 +305,12 @@ export function ResumePreviewSheet({
 
                 return (
                   <div key={edu.id}>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div
+                      className="flex items-baseline justify-between"
+                      style={{ gap: u(12) }}
+                    >
                       <p
-                        style={{ fontSize: `${bodySize + 0.4}px`, color: "#111827" }}
+                        style={{ fontSize: u(bodySize + 0.4), color: "#111827" }}
                         className="font-bold"
                       >
                         {edu.institution || "Institution"}
@@ -286,7 +323,7 @@ export function ResumePreviewSheet({
                       </p>
                       {dateLabel && (
                         <span
-                          style={{ fontSize: `${bodySize - 0.6}px`, color: "#4B5563" }}
+                          style={{ fontSize: u(bodySize - 0.6), color: "#4B5563" }}
                           className="shrink-0"
                         >
                           {dateLabel}
@@ -295,8 +332,12 @@ export function ResumePreviewSheet({
                     </div>
                     {(!isCompact || edu.gpa || edu.location) && (
                       <div
-                        style={{ fontSize: `${bodySize - 0.2}px`, color: "#374151" }}
-                        className="flex items-baseline justify-between gap-3"
+                        style={{
+                          fontSize: u(bodySize - 0.2),
+                          color: "#374151",
+                          gap: u(12),
+                        }}
+                        className="flex items-baseline justify-between"
                       >
                         <span>
                           {!isCompact ? degreeText : edu.location}
@@ -322,9 +363,15 @@ export function ResumePreviewSheet({
         if (validGroups.length === 0) return null;
 
         return (
-          <section key="skills" style={{ marginTop: `${sectionGap}px` }}>
+          <section key="skills" style={{ marginTop: u(sectionGap) }}>
             {renderSectionTitle("Skills")}
-            <div style={{ display: "flex", flexDirection: "column", gap: isCompact ? "3px" : "4px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: u(isCompact ? 3 : 4),
+              }}
+            >
               {validGroups.map((group) => {
                 const cleanItems = group.items.filter((i) => i.trim().length > 0);
                 if (cleanItems.length === 0 && !group.category.trim()) return null;
@@ -332,7 +379,7 @@ export function ResumePreviewSheet({
                   <p
                     key={group.id}
                     style={{
-                      fontSize: `${bodySize}px`,
+                      fontSize: u(bodySize),
                       lineHeight,
                       color: "#1F2937",
                     }}
@@ -361,24 +408,27 @@ export function ResumePreviewSheet({
         if (validProjects.length === 0) return null;
 
         return (
-          <section key="projects" style={{ marginTop: `${sectionGap}px` }}>
+          <section key="projects" style={{ marginTop: u(sectionGap) }}>
             {renderSectionTitle("Projects")}
-            <div style={{ display: "flex", flexDirection: "column", gap: `${itemGap}px` }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: u(itemGap) }}>
               {validProjects.map((proj) => {
                 const cleanTech = proj.technologies.filter((t) => t.trim().length > 0);
                 const cleanBullets = proj.bullets.filter((b) => b.trim().length > 0);
 
                 return (
                   <div key={proj.id}>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p style={{ fontSize: `${bodySize + 0.4}px`, color: "#111827" }}>
+                    <div
+                      className="flex items-baseline justify-between"
+                      style={{ gap: u(12) }}
+                    >
+                      <p style={{ fontSize: u(bodySize + 0.4), color: "#111827" }}>
                         <strong className="font-bold">{proj.name || "Project"}</strong>
                         {proj.role ? (
                           <span className="text-[#4B5563]"> — {proj.role}</span>
                         ) : null}
                         {cleanTech.length > 0 ? (
                           <span
-                            style={{ fontSize: `${bodySize - 0.6}px`, color: "#6B7280" }}
+                            style={{ fontSize: u(bodySize - 0.6), color: "#6B7280" }}
                           >
                             {" "}
                             ({cleanTech.join(", ")})
@@ -387,7 +437,7 @@ export function ResumePreviewSheet({
                       </p>
                       {proj.url.trim() && (
                         <span
-                          style={{ fontSize: `${bodySize - 0.8}px`, color: "#4B5563" }}
+                          style={{ fontSize: u(bodySize - 0.8), color: "#4B5563" }}
                           className="shrink-0"
                         >
                           {proj.url}
@@ -397,16 +447,19 @@ export function ResumePreviewSheet({
                     {cleanBullets.length > 0 && (
                       <ul
                         style={{
-                          marginTop: "3px",
-                          paddingLeft: isModern ? "0px" : "14px",
-                          fontSize: `${bodySize}px`,
+                          marginTop: u(3),
+                          paddingLeft: u(isModern ? 0 : 14),
+                          fontSize: u(bodySize),
                           lineHeight,
                           color: "#1F2937",
                         }}
-                        className={isModern ? "space-y-1" : "list-disc space-y-1"}
+                        className={isModern ? undefined : "list-disc"}
                       >
                         {cleanBullets.map((b, idx) => (
-                          <li key={`${proj.id}-b-${idx}`}>
+                          <li
+                            key={`${proj.id}-b-${idx}`}
+                            style={{ marginTop: idx > 0 ? u(4) : undefined }}
+                          >
                             {isModern ? "— " : ""}
                             {b}
                           </li>
@@ -426,9 +479,9 @@ export function ResumePreviewSheet({
   return (
     <div
       style={{
-        width: `${page.widthPt}px`,
-        minHeight: `${page.heightPt}px`,
-        padding: `${marginPt}px`,
+        width: pageWidth,
+        minHeight: pageMinHeight,
+        padding: u(marginPt),
         fontFamily:
           'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif',
       }}
@@ -438,13 +491,13 @@ export function ResumePreviewSheet({
       {isModern ? (
         <header
           style={{
-            borderLeft: `3.5px solid ${accent}`,
-            paddingLeft: "14px",
+            borderLeft: `${u(3.5)} solid ${accent}`,
+            paddingLeft: u(14),
           }}
         >
           <h1
             style={{
-              fontSize: `${nameSize}px`,
+              fontSize: u(nameSize),
               color: accent,
               letterSpacing: "0.05em",
               lineHeight: 1.1,
@@ -456,9 +509,9 @@ export function ResumePreviewSheet({
           {content.contact.jobTitle.trim() && (
             <p
               style={{
-                fontSize: `${bodySize + 1.2}px`,
+                fontSize: u(bodySize + 1.2),
                 color: "#111827",
-                marginTop: "3px",
+                marginTop: u(3),
               }}
               className="font-semibold"
             >
@@ -468,9 +521,9 @@ export function ResumePreviewSheet({
           {contactItems.length > 0 && (
             <p
               style={{
-                fontSize: `${bodySize - 0.8}px`,
+                fontSize: u(bodySize - 0.8),
                 color: "#4B5563",
-                marginTop: "5px",
+                marginTop: u(5),
               }}
             >
               {contactItems.join("  •  ")}
@@ -480,15 +533,16 @@ export function ResumePreviewSheet({
       ) : isCompact ? (
         <header
           style={{
-            borderBottom: `2px solid ${accent}`,
-            paddingBottom: "8px",
+            borderBottom: `${u(2)} solid ${accent}`,
+            paddingBottom: u(8),
+            gap: u(16),
           }}
-          className="flex items-end justify-between gap-4"
+          className="flex items-end justify-between"
         >
           <div>
             <h1
               style={{
-                fontSize: `${nameSize}px`,
+                fontSize: u(nameSize),
                 color: accent,
                 letterSpacing: "0.08em",
                 lineHeight: 1.05,
@@ -500,9 +554,9 @@ export function ResumePreviewSheet({
             {content.contact.jobTitle.trim() && (
               <p
                 style={{
-                  fontSize: `${bodySize + 0.6}px`,
+                  fontSize: u(bodySize + 0.6),
                   color: "#374151",
-                  marginTop: "2px",
+                  marginTop: u(2),
                 }}
                 className="font-semibold"
               >
@@ -513,7 +567,7 @@ export function ResumePreviewSheet({
           {contactItems.length > 0 && (
             <div
               style={{
-                fontSize: `${bodySize - 1}px`,
+                fontSize: u(bodySize - 1),
                 color: "#4B5563",
                 lineHeight: 1.4,
               }}
@@ -529,14 +583,14 @@ export function ResumePreviewSheet({
       ) : (
         <header
           style={{
-            borderBottom: `1.5px solid ${accent}`,
-            paddingBottom: "10px",
+            borderBottom: `${u(1.5)} solid ${accent}`,
+            paddingBottom: u(10),
           }}
           className="text-center"
         >
           <h1
             style={{
-              fontSize: `${nameSize}px`,
+              fontSize: u(nameSize),
               color: accent,
               letterSpacing: "0.14em",
               lineHeight: 1.1,
@@ -548,9 +602,9 @@ export function ResumePreviewSheet({
           {content.contact.jobTitle.trim() && (
             <p
               style={{
-                fontSize: `${bodySize + 0.8}px`,
+                fontSize: u(bodySize + 0.8),
                 color: "#374151",
-                marginTop: "3px",
+                marginTop: u(3),
               }}
               className="font-medium"
             >
@@ -560,9 +614,9 @@ export function ResumePreviewSheet({
           {contactItems.length > 0 && (
             <p
               style={{
-                fontSize: `${bodySize - 0.7}px`,
+                fontSize: u(bodySize - 0.7),
                 color: "#4B5563",
-                marginTop: "5px",
+                marginTop: u(5),
               }}
             >
               {contactItems.join("  ·  ")}
@@ -581,7 +635,7 @@ export function ResumePreviewSheet({
       {/* Subtle Page 1 Boundary Indicator (only inside interactive editor preview, hidden on print) */}
       {showPageBoundary && (
         <div
-          style={{ top: `${page.heightPt}px` }}
+          style={{ top: u(page.heightPt) }}
           className="no-print pointer-events-none absolute inset-x-0 flex items-center justify-end border-t border-dashed border-[#0E0E0E]/35"
         >
           <span className="-translate-y-1/2 bg-[#EAEAE6] px-2 py-0.5 font-mono text-[8.5px] tracking-[0.12em] text-[#52524E] uppercase">

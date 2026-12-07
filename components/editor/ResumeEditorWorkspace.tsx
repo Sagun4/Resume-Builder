@@ -7,6 +7,7 @@ import { ROUTES } from "@/lib/config/app";
 import {
   useMockWorkspace,
   type EntitlementBlockReason,
+  type PersistResult,
 } from "@/lib/store/mock-workspace";
 import {
   SECTION_LABELS,
@@ -49,7 +50,8 @@ export function ResumeEditorWorkspace({ resumeId }: ResumeEditorWorkspaceProps) 
     resumes,
     isResumeReadOnly,
     updateResume,
-    consumePdfQuota,
+    checkPrintDialogQuota,
+    consumePrintDialogQuota,
   } = useMockWorkspace();
 
   const storedResume = resumes.find((r) => r.id === resumeId) ?? null;
@@ -91,7 +93,8 @@ export function ResumeEditorWorkspace({ resumeId }: ResumeEditorWorkspaceProps) 
       readOnly={isResumeReadOnly(storedResume.id)}
       userPlan={user.plan}
       onPersist={(patch) => updateResume(storedResume.id, patch)}
-      consumePdfQuota={consumePdfQuota}
+      checkPrintDialogQuota={checkPrintDialogQuota}
+      consumePrintDialogQuota={consumePrintDialogQuota}
     />
   );
 }
@@ -101,7 +104,8 @@ function ResumeEditorLoaded({
   readOnly,
   userPlan,
   onPersist,
-  consumePdfQuota,
+  checkPrintDialogQuota,
+  consumePrintDialogQuota,
 }: {
   initialResume: ResumeRecord;
   readOnly: boolean;
@@ -115,13 +119,17 @@ function ResumeEditorLoaded({
       content: ResumeRecord["content"];
       targetJob: ResumeRecord["targetJob"];
     }>
-  ) => void;
-  consumePdfQuota: (
+  ) => PersistResult;
+  checkPrintDialogQuota: (
     templateId: ResumeRecord["templateId"]
-  ) => { ok: true } | { ok: false; reason: "pro_template" | "pdf_quota" };
+  ) => { ok: true } | { ok: false; reason: "pro_template" | "print_quota" };
+  consumePrintDialogQuota: (
+    templateId: ResumeRecord["templateId"]
+  ) => { ok: true } | { ok: false; reason: "pro_template" | "print_quota" };
 }) {
   const [draft, setDraft] = useState<ResumeRecord>(initialResume);
-  const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved");
+  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [openSections, setOpenSections] = useState<Record<ActiveSectionKey, boolean>>({
     contact: true,
     summary: true,
@@ -145,6 +153,13 @@ function ResumeEditorLoaded({
   } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+  const exportTimerRef = useRef<number | null>(null);
+  const pendingDraftRef = useRef<ResumeRecord | null>(null);
+  const onPersistRef = useRef(onPersist);
+
+  useEffect(() => {
+    onPersistRef.current = onPersist;
+  }, [onPersist]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -153,35 +168,91 @@ function ResumeEditorLoaded({
     }, 3200);
   };
 
+  const persistSnapshot = (snapshot: ResumeRecord): PersistResult =>
+    onPersistRef.current({
+      title: snapshot.title,
+      templateId: snapshot.templateId,
+      themeConfig: snapshot.themeConfig,
+      sectionConfig: snapshot.sectionConfig,
+      content: snapshot.content,
+      targetJob: snapshot.targetJob,
+    });
+
   // Debounced auto-save (~850ms per plan.md Section 1.3)
   const mutateDraft = (updater: (prev: ResumeRecord) => ResumeRecord) => {
     if (readOnly) return;
     setDraft((prev) => {
       const next = updater(prev);
+      pendingDraftRef.current = next;
       setSaveStatus("saving");
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
       }
       saveTimerRef.current = window.setTimeout(() => {
-        onPersist({
-          title: next.title,
-          templateId: next.templateId,
-          themeConfig: next.themeConfig,
-          sectionConfig: next.sectionConfig,
-          content: next.content,
-          targetJob: next.targetJob,
-        });
-        setSaveStatus("saved");
         saveTimerRef.current = null;
+        const pending = pendingDraftRef.current;
+        if (!pending) return;
+        const result = persistSnapshot(pending);
+        if (result.ok) {
+          if (pendingDraftRef.current === pending) {
+            pendingDraftRef.current = null;
+          }
+          setSaveError(null);
+          setSaveStatus("saved");
+        } else {
+          setSaveError(result.error);
+          setSaveStatus("error");
+        }
       }, 850);
       return next;
     });
   };
 
+  const handleRetrySave = () => {
+    if (readOnly) return;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const target = pendingDraftRef.current ?? draft;
+    setSaveStatus("saving");
+    const result = persistSnapshot(target);
+    if (result.ok) {
+      if (pendingDraftRef.current === target) {
+        pendingDraftRef.current = null;
+      }
+      setSaveError(null);
+      setSaveStatus("saved");
+      showToast("Changes saved to browser storage.");
+    } else {
+      pendingDraftRef.current = target;
+      setSaveError(result.error);
+      setSaveStatus("error");
+    }
+  };
+
   useEffect(() => {
-    return () => {
+    const flushPendingDraft = () => {
+      if (pendingDraftRef.current !== null) {
+        const pending = pendingDraftRef.current;
+        const result = persistSnapshot(pending);
+        if (result.ok && pendingDraftRef.current === pending) {
+          pendingDraftRef.current = null;
+        }
+      }
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+
+    window.addEventListener("pagehide", flushPendingDraft);
+    return () => {
+      window.removeEventListener("pagehide", flushPendingDraft);
+      flushPendingDraft();
+      if (exportTimerRef.current !== null) {
+        window.clearTimeout(exportTimerRef.current);
+        exportTimerRef.current = null;
       }
     };
   }, []);
@@ -285,16 +356,23 @@ function ResumeEditorLoaded({
   };
 
   const handleExportPdf = () => {
-    const check = consumePdfQuota(draft.templateId);
-    if (!check.ok) {
-      setUpgradeReason(check.reason);
+    if (exportingPdf) return;
+    const preCheck = checkPrintDialogQuota(draft.templateId);
+    if (!preCheck.ok) {
+      setUpgradeReason(preCheck.reason);
       return;
     }
 
     setExportingPdf(true);
-    window.setTimeout(() => {
+    exportTimerRef.current = window.setTimeout(() => {
+      exportTimerRef.current = null;
       setExportingPdf(false);
-      showToast("Simulated PDF ready — choose 'Save as PDF' in print preview.");
+      const consumed = consumePrintDialogQuota(draft.templateId);
+      if (!consumed.ok) {
+        setUpgradeReason(consumed.reason);
+        return;
+      }
+      showToast("Print dialog opened — choose 'Save as PDF' to save your resume.");
       window.print();
     }, 550);
   };
@@ -326,8 +404,32 @@ function ResumeEditorLoaded({
         }
         onToggleAtsPanel={() => setAtsOpenDesktop((prev) => !prev)}
         onExportPdf={handleExportPdf}
+        onRetrySave={handleRetrySave}
         onProTemplateBlocked={() => setUpgradeReason("pro_template")}
       />
+
+      {/* Unsaved Storage Error Banner with Manual Retry */}
+      {!readOnly && saveStatus === "error" && (
+        <div
+          role="alert"
+          className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#991b1b]/30 bg-[#991b1b] px-5 py-2.5 text-white"
+        >
+          <p className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.1em] uppercase">
+            <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              SAVE FAILED (UNSAVED CHANGES):{" "}
+              {saveError ?? "Unable to write to browser storage."}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={handleRetrySave}
+            className="bg-white px-3 py-1 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#991b1b] uppercase hover:bg-[#F5F5F2]"
+          >
+            RETRY SAVE
+          </button>
+        </div>
+      )}
 
       {/* Read-Only or Downgraded Template Banners */}
       {readOnly && (
@@ -664,11 +766,15 @@ function ResumeEditorLoaded({
 
       {/* Dedicated Unscaled Print-Only Portal for Clean PDF Export */}
       <div className="resume-print-portal hidden">
+        <style media="print">{`@page { size: ${
+          draft.themeConfig.pageSize === "A4" ? "A4" : "letter"
+        }; margin: 0; }`}</style>
         <ResumePreviewSheet
           templateId={draft.templateId}
           themeConfig={draft.themeConfig}
           sectionConfig={draft.sectionConfig}
           content={draft.content}
+          unit="pt"
         />
       </div>
 

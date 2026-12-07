@@ -52,6 +52,7 @@ export function DashboardClient() {
   const [duplicateTarget, setDuplicateTarget] = useState<ResumeRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResumeRecord | null>(null);
   const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
 
   const filteredResumes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -89,9 +90,14 @@ export function DashboardClient() {
 
   const handleDuplicateConfirm = (keepTargetJob: boolean) => {
     if (!duplicateTarget) return;
+    setStorageError(null);
     const res = duplicateResume(duplicateTarget.id, { keepTargetJob });
     setDuplicateTarget(null);
     if (!res.ok) {
+      if (res.reason === "storage_error") {
+        setStorageError(res.error);
+        return;
+      }
       setUpgradeReason(res.reason);
       return;
     }
@@ -100,8 +106,12 @@ export function DashboardClient() {
 
   const handleDeleteConfirm = () => {
     if (!deleteTarget) return;
-    deleteResume(deleteTarget.id);
+    setStorageError(null);
+    const res = deleteResume(deleteTarget.id);
     setDeleteTarget(null);
+    if (!res.ok) {
+      setStorageError(res.error);
+    }
   };
 
   return (
@@ -136,6 +146,26 @@ export function DashboardClient() {
           </button>
         </div>
       </div>
+
+      {/* Storage persistence error banner */}
+      {storageError && (
+        <div
+          role="alert"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#991b1b] bg-[#991b1b] px-5 py-3.5 text-white"
+        >
+          <p className="inline-flex items-center gap-2 font-mono text-[10.5px] tracking-[0.1em] uppercase">
+            <AlertTriangleIcon className="h-4 w-4 shrink-0" />
+            <span>{storageError}</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => setStorageError(null)}
+            className="bg-white px-3 py-1 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#991b1b] uppercase"
+          >
+            DISMISS
+          </button>
+        </div>
+      )}
 
       {/* Downgrade Read-Only Preservation Banner (plan.md Section 5.4) */}
       {hasReadOnlyResumes && (

@@ -102,8 +102,9 @@ export interface UserProfileMock {
 }
 
 export interface UsageCounters {
+  monthUtc: string;
   aiUsesThisMonth: number;
-  pdfExportsThisMonth: number;
+  printDialogOpensThisMonth: number;
 }
 
 export interface AtsChecklistItem {

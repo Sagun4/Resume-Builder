@@ -215,12 +215,12 @@ export function SettingsClient() {
             </div>
             <div className="border border-[#0E0E0E]/12 bg-[#F7F7F5] p-4">
               <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#666660] uppercase">
-                PDF EXPORTS THIS MONTH
+                PDF PRINT OPENS THIS MONTH
               </p>
               <p className="mt-1.5 font-mono text-[22px] font-bold">
-                {usage.pdfExportsThisMonth}{" "}
+                {usage.printDialogOpensThisMonth}{" "}
                 <span className="text-[12px] font-normal text-[#666660]">
-                  / {isPro ? "∞" : PRICING.free.limits.pdfDownloadsPerMonth}
+                  / {isPro ? "∞" : PRICING.free.limits.printDialogOpensPerMonth}
                 </span>
               </p>
             </div>
