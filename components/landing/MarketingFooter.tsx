@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { APP_NAME, ROUTES } from "@/lib/config/app";
+import { ArrowRightIcon } from "./EditorialIcons";
+
+export function MarketingFooter() {
+  return (
+    <footer className="bg-[#0E0E0E] text-[#F5F5F2]">
+      {/* High-Contrast Closing Editorial CTA Band */}
+      <div className="border-b border-white/12">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-end lg:py-20">
+          <div>
+            <p className="font-mono text-[10.5px] tracking-[0.24em] text-[#9E9E96] uppercase">
+              READY IN MINUTES
+            </p>
+            <h2 className="mt-3 max-w-2xl text-[34px] font-extrabold leading-[0.98] tracking-[-0.025em] text-[#F5F5F2] uppercase sm:text-[48px]">
+              ONE CLEAN PAGE.
+              <br />
+              ZERO PARSER TRAPS.
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6">
+            <Link
+              href={ROUTES.signUp}
+              className="inline-flex items-center gap-2.5 bg-[#F5F5F2] px-8 py-4 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
+            >
+              <span>CREATE FREE RESUME</span>
+              <ArrowRightIcon className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href={ROUTES.signIn}
+              className="border-b border-white/60 pb-1 text-[11px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:border-white"
+            >
+              SIGN IN
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Minimal Architectural Footer */}
+      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8">
+        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+          <div>
+            <Link
+              href={ROUTES.home}
+              className="text-[20px] font-bold tracking-[0.22em] text-white uppercase"
+            >
+              {APP_NAME}
+            </Link>
+            <p className="mt-2 max-w-sm text-[12px] leading-relaxed text-[#9A9A92]">
+              Fast, single-column ATS-friendly AI resume builder with deterministic scoring,
+              JD keyword matching, and text-selectable PDF export.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-x-8 gap-y-3 text-[11px] tracking-[0.16em] text-[#C8C8C0] uppercase">
+            <a href="#features" className="transition-colors hover:text-white">
+              Features
+            </a>
+            <a href="#ats-studio" className="transition-colors hover:text-white">
+              ATS Studio
+            </a>
+            <a href="#templates" className="transition-colors hover:text-white">
+              Templates
+            </a>
+            <a href="#pricing" className="transition-colors hover:text-white">
+              Pricing
+            </a>
+            <Link href={ROUTES.privacy} className="transition-colors hover:text-white">
+              Privacy
+            </Link>
+            <Link href={ROUTES.terms} className="transition-colors hover:text-white">
+              Terms
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 font-mono text-[10px] tracking-[0.14em] text-[#7D7D76] uppercase sm:flex-row">
+          <p>&copy; 2026 {APP_NAME}. ALL RIGHTS RESERVED.</p>
+          <p>SINGLE-COLUMN ATS ARCHITECTURE &bull; US LETTER &amp; A4</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

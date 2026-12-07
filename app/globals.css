@@ -1,8 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --surface-canvas: #eaeae6;
+  --surface-paper: #f7f7f5;
+  --surface-alabaster: #efefeb;
+  --surface-stone: #cecec9;
+  --surface-obsidian: #0e0e0e;
+  --ink-primary: #0e0e0e;
+  --ink-secondary: #52524e;
+  --ink-muted: #767670;
+  --hairline: rgba(14, 14, 14, 0.14);
+  --hairline-strong: rgba(14, 14, 14, 0.32);
+  --background: #f5f5f2;
+  --foreground: #0e0e0e;
 }
 
 @theme inline {
@@ -12,15 +22,260 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  overflow-x: clip;
+}
+
+/* Editorial scanline texture matching high-contrast kinetic collage reference */
+.bg-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(14, 14, 14, 0.92) 0px,
+    rgba(14, 14, 14, 0.92) 1.5px,
+    rgba(244, 244, 240, 0.92) 1.5px,
+    rgba(244, 244, 240, 0.92) 3.5px
+  );
+}
+
+.bg-scanlines-subtle {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(14, 14, 14, 0.18) 0px,
+    rgba(14, 14, 14, 0.18) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.bg-editorial-grid {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(14, 14, 14, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 14, 14, 0.045) 1px, transparent 1px);
+}
+
+/* Kinetic Hero Collage Keyframes */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0);
+  }
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateY(-105%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+}
+
+@keyframes glitchSliceX {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-14px, 0, 0);
+  }
+  36% {
+    transform: translate3d(10px, 0, 0);
+  }
+  58% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  78% {
+    transform: translate3d(12px, 0, 0);
+  }
+}
+
+@keyframes glitchSliceXReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  22% {
+    transform: translate3d(15px, 0, 0);
+  }
+  45% {
+    transform: translate3d(-11px, 0, 0);
+  }
+  70% {
+    transform: translate3d(8px, 0, 0);
+  }
+}
+
+@keyframes apertureWipe {
+  0% {
+    transform: scale(0.18) rotate(-45deg);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(0.95) rotate(-8deg);
+    opacity: 1;
+  }
+  52% {
+    transform: scale(1.12) rotate(12deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.85) rotate(68deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseReticle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes revealSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes actProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6.4s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7.2s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+}
+
+.animate-spin-slow {
+  animation: slowSpin 26s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: slowSpinReverse 19s linear infinite;
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.animate-glitch-x {
+  animation: glitchSliceX 3.4s steps(4, end) infinite;
+}
+
+.animate-glitch-x-rev {
+  animation: glitchSliceXReverse 3.8s steps(4, end) infinite;
+}
+
+.animate-aperture-wipe {
+  animation: apertureWipe 1.35s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+}
+
+.animate-pulse-reticle {
+  animation: pulseReticle 3.2s ease-in-out infinite;
+}
+
+.animate-reveal-up {
+  animation: revealSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-act-progress {
+  animation: actProgress 4.6s linear forwards;
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-spin-slow,
+  .animate-spin-reverse,
+  .animate-scan-sweep,
+  .animate-glitch-x,
+  .animate-glitch-x-rev,
+  .animate-aperture-wipe,
+  .animate-pulse-reticle,
+  .animate-reveal-up,
+  .animate-act-progress {
+    animation: none !important;
+  }
+}
+
+/* Clean single-column PDF export print styles */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .resume-print-portal {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
 }
