@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { PRICING, ROUTES } from "@/lib/config/app";
+import { ArrowRightIcon, CheckMarkIcon } from "./EditorialIcons";
+
+export function PricingSection() {
+  return (
+    <section
+      id="pricing"
+      aria-label="Free and Pro pricing plans"
+      className="border-t border-[#0E0E0E]/10 bg-[#EAEAE6] text-[#0E0E0E]"
+    >
+      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:py-24">
+        {/* Editorial Centered Header */}
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="font-mono text-[10.5px] tracking-[0.24em] text-[#52524E] uppercase">
+            SIMPLE TIERS &bull; NO HIDDEN FEES
+          </p>
+          <h2 className="mt-3 text-[34px] font-extrabold leading-[1.02] tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[44px]">
+            START FREE. TAILOR WITHOUT LIMITS.
+          </h2>
+          <p className="mt-4 text-[14.5px] leading-[1.65] text-[#52524E]">
+            Build, score, and export your core ATS resume on Free. Upgrade to Pro when
+            you&apos;re actively applying and need role-specific duplicates, all 3
+            templates, and unlimited AI &amp; PDF exports.
+          </p>
+        </div>
+
+        {/* Two Stark High-Contrast Architectural Pricing Cards */}
+        <div className="mx-auto mt-12 grid max-w-[980px] grid-cols-1 gap-7 md:grid-cols-2">
+          {/* FREE PLAN */}
+          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#FDFDFB] p-7 sm:p-9">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#52524E] uppercase">
+                  {PRICING.free.badge}
+                </span>
+                <span className="border border-[#0E0E0E]/20 px-2.5 py-0.5 font-mono text-[9.5px] tracking-[0.14em] text-[#0E0E0E] uppercase">
+                  NO CARD NEEDED
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-[22px] font-bold tracking-[0.12em] text-[#0E0E0E] uppercase">
+                {PRICING.free.name}
+              </h3>
+
+              <div className="mt-4 flex items-baseline gap-1.5 border-b border-[#0E0E0E]/12 pb-6">
+                <span className="font-mono text-[46px] font-bold leading-none tracking-tight text-[#0E0E0E]">
+                  $0
+                </span>
+                <span className="font-mono text-[11px] tracking-[0.14em] text-[#666660] uppercase">
+                  / FOREVER
+                </span>
+              </div>
+
+              <p className="mt-5 text-[13.5px] leading-[1.6] text-[#52524E]">
+                {PRICING.free.subtitle}
+              </p>
+
+              <ul className="mt-6 space-y-3">
+                {PRICING.free.features.map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-start gap-3 text-[13px] leading-[1.5] text-[#262624]"
+                  >
+                    <CheckMarkIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0E0E0E]" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-9 pt-2">
+              <Link
+                href={ROUTES.signUp}
+                className="flex w-full items-center justify-center gap-2 border border-[#0E0E0E] bg-transparent px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#0E0E0E] hover:text-[#F5F5F2]"
+              >
+                <span>START FREE</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {/* PRO PLAN ($9/mo) */}
+          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#0E0E0E] p-7 text-[#F5F5F2] shadow-[0_28px_60px_-24px_rgba(14,14,14,0.45)] sm:p-9">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#BDBDB5] uppercase">
+                  {PRICING.pro.badge}
+                </span>
+                <span className="bg-[#F5F5F2] px-2.5 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
+                  ACTIVE JOB SEARCH
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-[22px] font-bold tracking-[0.12em] text-[#F5F5F2] uppercase">
+                {PRICING.pro.name}
+              </h3>
+
+              <div className="mt-4 flex items-baseline gap-1.5 border-b border-white/15 pb-6">
+                <span className="font-mono text-[46px] font-bold leading-none tracking-tight text-white">
+                  ${PRICING.pro.priceMonthly}
+                </span>
+                <span className="font-mono text-[11px] tracking-[0.14em] text-[#AEAEA6] uppercase">
+                  / MONTH
+                </span>
+              </div>
+
+              <p className="mt-5 text-[13.5px] leading-[1.6] text-[#C8C8C0]">
+                {PRICING.pro.subtitle}
+              </p>
+
+              <ul className="mt-6 space-y-3">
+                {PRICING.pro.features.map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-start gap-3 text-[13px] leading-[1.5] text-[#EFEFEB]"
+                  >
+                    <CheckMarkIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-9 pt-2">
+              <Link
+                href={`${ROUTES.signUp}?plan=pro`}
+                className="flex w-full items-center justify-center gap-2 bg-[#F5F5F2] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
+              >
+                <span>UPGRADE TO PRO</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Zero-Lock-In Downgrade Promise (plan.md Section 5.4) */}
+        <div className="mx-auto mt-10 max-w-[980px] border-t border-[#0E0E0E]/15 pt-6 text-center">
+          <p className="font-mono text-[10.5px] leading-[1.7] tracking-[0.12em] text-[#52524E] uppercase">
+            POWERED BY STRIPE &bull; CANCEL ANYTIME IN ONE CLICK &bull; DOWNGRADING NEVER
+            DELETES YOUR EXISTING RESUMES
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
