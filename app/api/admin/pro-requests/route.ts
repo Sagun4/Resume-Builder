@@ -1,5 +1,5 @@
 import { desc, eq, getTableColumns, sql } from "drizzle-orm";
-import { requireAdminSession } from "@/lib/auth/admin";
+import { isAdminEmail, requireAdminSession } from "@/lib/auth/admin";
 import { db } from "@/lib/db";
 import { toIsoString } from "@/lib/db/mappers";
 import { resumes, userProfiles } from "@/lib/db/schema";
@@ -29,7 +29,7 @@ export async function GET() {
     userId: row.user_id,
     email: row.email,
     fullName: row.full_name,
-    role: row.role,
+    role: row.role === "admin" || isAdminEmail(row.email) ? "admin" : "user",
     plan: row.plan,
     subscriptionStatus: row.subscription_status,
     proRequestStatus: row.pro_request_status,

@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminUserSummary } from "@/lib/types/resume";
 import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import { AlertTriangleIcon } from "@/components/app/AppIcons";
 import { CheckMarkIcon, CloseIcon } from "@/components/landing/EditorialIcons";
 
 type FilterTab = "pending" | "pro" | "all" | "rejected";
-type AdminAction = "approve" | "reject" | "revoke";
+type AdminAction = "approve" | "grant" | "reject" | "revoke";
 
 interface CountsSummary {
   pending: number;
@@ -43,7 +43,10 @@ export function AdminClient() {
   const [reviewNotesByUser, setReviewNotesByUser] = useState<
     Record<string, string>
   >({});
-  const [submittingUserId, setSubmittingUserId] = useState<string | null>(null);
+  const [submittingUserIds, setSubmittingUserIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const submittingRef = useRef<Set<string>>(new Set());
 
   const fetchAdminUsers = useCallback(async () => {
     const res = await fetch("/api/admin/pro-requests", {
@@ -147,8 +150,16 @@ export function AdminClient() {
     targetUser: AdminUserSummary,
     action: AdminAction
   ) => {
+    if (submittingRef.current.has(targetUser.userId)) return;
+
+    submittingRef.current.add(targetUser.userId);
+    setSubmittingUserIds((prev) => {
+      const next = new Set(prev);
+      next.add(targetUser.userId);
+      return next;
+    });
+
     setErrorMessage(null);
-    setSubmittingUserId(targetUser.userId);
     const reviewNote = (reviewNotesByUser[targetUser.userId] ?? "").trim();
 
     try {
@@ -160,6 +171,9 @@ export function AdminClient() {
           body: JSON.stringify({
             action,
             ...(reviewNote ? { reviewNote } : {}),
+            ...(action === "approve" || action === "reject"
+              ? { expectedRequestedAt: targetUser.proRequestedAt }
+              : {}),
           }),
         }
       );
@@ -170,6 +184,12 @@ export function AdminClient() {
       };
 
       if (!res.ok || !payload.user) {
+        if (res.status === 409 && payload.user) {
+          const syncedUser = payload.user;
+          setUsers((prev) =>
+            prev.map((u) => (u.userId === syncedUser.userId ? syncedUser : u))
+          );
+        }
         setErrorMessage(
           payload.error ?? `Unable to update ${targetUser.email}.`
         );
@@ -190,14 +210,22 @@ export function AdminClient() {
       const actionLabel =
         action === "approve"
           ? `Approved free Pro access for ${updatedUser.email}.`
-          : action === "reject"
-            ? `Rejected Pro request for ${updatedUser.email}.`
-            : `Revoked Pro access for ${updatedUser.email} (resumes preserved read-only).`;
+          : action === "grant"
+            ? `Granted free Pro access to ${updatedUser.email}.`
+            : action === "reject"
+              ? `Rejected Pro request for ${updatedUser.email}.`
+              : `Revoked Pro access for ${updatedUser.email} (resumes preserved read-only).`;
       setStatusBanner(actionLabel);
     } catch {
       setErrorMessage("Network error while saving admin decision.");
     } finally {
-      setSubmittingUserId(null);
+      submittingRef.current.delete(targetUser.userId);
+      setSubmittingUserIds((prev) => {
+        if (!prev.has(targetUser.userId)) return prev;
+        const next = new Set(prev);
+        next.delete(targetUser.userId);
+        return next;
+      });
     }
   };
 
@@ -220,7 +248,7 @@ export function AdminClient() {
 
         <button
           type="button"
-          disabled={loading || refreshing}
+          disabled={loading || refreshing || submittingUserIds.size > 0}
           onClick={() => void handleRefresh()}
           className="inline-flex w-fit items-center gap-2 border border-[#0E0E0E] bg-[#FDFDFB] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#0E0E0E] hover:text-[#F5F5F2] disabled:opacity-55"
         >
@@ -356,7 +384,7 @@ export function AdminClient() {
       ) : (
         <div className="mt-6 space-y-4">
           {filteredUsers.map((account) => {
-            const isSubmitting = submittingUserId === account.userId;
+            const isSubmitting = submittingUserIds.has(account.userId);
             const isPro = account.plan === "pro";
             const isPending = !isPro && account.proRequestStatus === "pending";
             const noteValue = reviewNotesByUser[account.userId] ?? "";
@@ -488,7 +516,7 @@ export function AdminClient() {
                           type="button"
                           disabled={isSubmitting}
                           onClick={() =>
-                            void handleDecision(account, "approve")
+                            void handleDecision(account, "grant")
                           }
                           className="bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
                         >

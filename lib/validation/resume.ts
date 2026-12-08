@@ -132,12 +132,13 @@ export const createProRequestSchema = z
 
 export const adminProDecisionSchema = z
   .object({
-    action: z.enum(["approve", "reject", "revoke"]),
+    action: z.enum(["approve", "grant", "reject", "revoke"]),
     reviewNote: z
       .string()
       .trim()
       .max(RESUME_FIELD_LIMITS.proRequestNote)
       .optional(),
+    expectedRequestedAt: z.string().datetime().nullable().optional(),
   })
   .strict();
 

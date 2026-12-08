@@ -1,7 +1,6 @@
 import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { isAdminEmail } from "../auth/admin-emails";
 import * as schema from "./schema";
 
 const globalForDb = globalThis as typeof globalThis & {
@@ -43,12 +42,9 @@ export async function ensureUserProfile(user: {
   id: string;
   email: string;
   name?: string | null;
-  role?: string | null;
 }) {
   const fallbackName =
     user.name?.trim() || user.email.split("@")[0] || "CraftCV User";
-  const initialRole =
-    isAdminEmail(user.email) || user.role === "admin" ? "admin" : "user";
 
   await db
     .insert(schema.userProfiles)
@@ -57,7 +53,7 @@ export async function ensureUserProfile(user: {
       email: user.email,
       full_name: fallbackName,
       plan: "free",
-      role: initialRole,
+      role: "user",
       subscription_status: "inactive",
     })
     .onConflictDoNothing({ target: schema.userProfiles.user_id });
