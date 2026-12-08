@@ -53,6 +53,7 @@ export async function ensureUserProfile(user: {
       email: user.email,
       full_name: fallbackName,
       plan: "free",
+      role: "user",
       subscription_status: "inactive",
     })
     .onConflictDoNothing({ target: schema.userProfiles.user_id });

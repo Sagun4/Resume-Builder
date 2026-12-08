@@ -19,8 +19,8 @@ export function PricingSection() {
             START FREE. TAILOR WITHOUT LIMITS.
           </h2>
           <p className="mt-4 text-[14.5px] leading-[1.65] text-[#52524E]">
-            Build, score, and export your core ATS resume on Free. Upgrade to Pro when
-            you&apos;re actively applying and need role-specific duplicates, all 3
+            Build, score, and export your core ATS resume on Free. Request free Pro access
+            when you&apos;re actively applying and need role-specific duplicates, all 3
             templates, and unlimited AI &amp; PDF exports.
           </p>
         </div>
@@ -80,7 +80,7 @@ export function PricingSection() {
             </div>
           </div>
 
-          {/* PRO PLAN ($9/mo) */}
+          {/* PRO PLAN ($0 / Free with Admin Approval) */}
           <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#0E0E0E] p-7 text-[#F5F5F2] shadow-[0_28px_60px_-24px_rgba(14,14,14,0.45)] sm:p-9">
             <div>
               <div className="flex items-center justify-between">
@@ -88,7 +88,7 @@ export function PricingSection() {
                   {PRICING.pro.badge}
                 </span>
                 <span className="bg-[#F5F5F2] px-2.5 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
-                  ACTIVE JOB SEARCH
+                  ADMIN APPROVAL
                 </span>
               </div>
 
@@ -101,7 +101,7 @@ export function PricingSection() {
                   ${PRICING.pro.priceMonthly}
                 </span>
                 <span className="font-mono text-[11px] tracking-[0.14em] text-[#AEAEA6] uppercase">
-                  / MONTH
+                  / FREE &middot; APPROVAL
                 </span>
               </div>
 
@@ -127,18 +127,18 @@ export function PricingSection() {
                 href={`${ROUTES.signUp}?plan=pro`}
                 className="flex w-full items-center justify-center gap-2 bg-[#F5F5F2] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
               >
-                <span>UPGRADE TO PRO</span>
+                <span>REQUEST FREE PRO</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Zero-Lock-In Downgrade Promise (plan.md Section 5.4) */}
+        {/* Zero-Lock-In Downgrade Promise */}
         <div className="mx-auto mt-10 max-w-[980px] border-t border-[#0E0E0E]/15 pt-6 text-center">
           <p className="font-mono text-[10.5px] leading-[1.7] tracking-[0.12em] text-[#52524E] uppercase">
-            POWERED BY STRIPE &bull; CANCEL ANYTIME IN ONE CLICK &bull; DOWNGRADING NEVER
-            DELETES YOUR EXISTING RESUMES
+            100% FREE TO USE &bull; PRO UNLOCKED UPON ADMIN APPROVAL &bull; DOWNGRADING
+            NEVER DELETES YOUR EXISTING RESUMES
           </p>
         </div>
       </div>

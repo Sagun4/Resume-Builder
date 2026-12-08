@@ -35,7 +35,7 @@ export function MarketingHeader() {
             </a>
             <span className="text-white/25">|</span>
             <a href="#pricing" className="transition-colors hover:text-white">
-              PRO $9/MO
+              PRO FREE (APPROVAL)
             </a>
             <span className="text-white/25">|</span>
             <Link href={ROUTES.signIn} className="transition-colors hover:text-white">

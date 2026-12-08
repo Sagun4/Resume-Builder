@@ -92,13 +92,39 @@ export interface ResumeRecord {
 }
 
 export type PlanTier = "free" | "pro";
+export type UserRole = "user" | "admin";
+export type ProRequestStatus = "none" | "pending" | "approved" | "rejected";
 
 export interface UserProfileMock {
   fullName: string;
   email: string;
   plan: PlanTier;
+  role: UserRole;
   subscriptionStatus: "inactive" | "active" | "canceled";
   currentPeriodEnd: string | null;
+  proRequestStatus: ProRequestStatus;
+  proRequestNote: string | null;
+  proRequestedAt: string | null;
+  proReviewedAt: string | null;
+  proReviewNote: string | null;
+}
+
+export interface AdminUserSummary {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  plan: PlanTier;
+  subscriptionStatus: "inactive" | "active" | "canceled";
+  proRequestStatus: ProRequestStatus;
+  proRequestNote: string | null;
+  proRequestedAt: string | null;
+  proReviewedAt: string | null;
+  proReviewedBy: string | null;
+  proReviewNote: string | null;
+  resumeCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UsageCounters {

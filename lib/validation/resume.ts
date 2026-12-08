@@ -16,6 +16,7 @@ export const RESUME_FIELD_LIMITS = {
   skillItem: 80,
   jobDescription: 15000,
   rawNotes: 2000,
+  proRequestNote: 500,
 } as const;
 
 export const templateIdSchema = z.enum(["standard", "modern", "compact"]);
@@ -116,10 +117,28 @@ export const duplicateResumeSchema = z.object({
   keepTargetJob: z.boolean().default(false),
 });
 
-// Paid plan changes must only occur through verified server-side billing webhooks, never profile PATCH
+// Pro plan changes must only occur through verified admin approvals, never profile PATCH
 export const updateProfileSchema = z
   .object({
     fullName: z.string().trim().min(1).max(RESUME_FIELD_LIMITS.contactShort),
+  })
+  .strict();
+
+export const createProRequestSchema = z
+  .object({
+    note: z.string().trim().max(RESUME_FIELD_LIMITS.proRequestNote).optional(),
+  })
+  .strict();
+
+export const adminProDecisionSchema = z
+  .object({
+    action: z.enum(["approve", "grant", "reject", "revoke"]),
+    reviewNote: z
+      .string()
+      .trim()
+      .max(RESUME_FIELD_LIMITS.proRequestNote)
+      .optional(),
+    expectedRequestedAt: z.string().datetime().nullable().optional(),
   })
   .strict();
 

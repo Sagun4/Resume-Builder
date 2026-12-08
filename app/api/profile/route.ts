@@ -44,18 +44,35 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  // Explicitly reject attempts to self-assign subscription plans via profile update
+  // Explicitly reject attempts to self-assign subscription plans, roles, or Pro approvals via profile update
+  const forbiddenProfileKeys = [
+    "plan",
+    "role",
+    "subscriptionStatus",
+    "subscription_status",
+    "proRequestStatus",
+    "pro_request_status",
+    "proRequestNote",
+    "pro_request_note",
+    "proRequestedAt",
+    "pro_requested_at",
+    "proReviewedAt",
+    "pro_reviewed_at",
+    "proReviewedBy",
+    "pro_reviewed_by",
+    "proReviewNote",
+    "pro_review_note",
+  ];
+
   if (
     typeof body === "object" &&
     body !== null &&
-    ("plan" in body ||
-      "subscriptionStatus" in body ||
-      "subscription_status" in body)
+    forbiddenProfileKeys.some((key) => key in body)
   ) {
     return Response.json(
       {
         error:
-          "Subscription plan changes require a verified billing event and cannot be updated from profile settings.",
+          "Plan, role, and Pro approval changes require admin approval and cannot be updated from profile settings.",
       },
       { status: 403 }
     );
@@ -86,8 +103,15 @@ export async function PATCH(request: Request) {
       email: userProfiles.email,
       full_name: userProfiles.full_name,
       plan: userProfiles.plan,
+      role: userProfiles.role,
       subscription_status: userProfiles.subscription_status,
       current_period_end: userProfiles.current_period_end,
+      pro_request_status: userProfiles.pro_request_status,
+      pro_request_note: userProfiles.pro_request_note,
+      pro_requested_at: userProfiles.pro_requested_at,
+      pro_reviewed_at: userProfiles.pro_reviewed_at,
+      pro_reviewed_by: userProfiles.pro_reviewed_by,
+      pro_review_note: userProfiles.pro_review_note,
       created_at: userProfiles.created_at,
       updated_at: userProfiles.updated_at,
       txid: txidSql,

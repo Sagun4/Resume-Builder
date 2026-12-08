@@ -23,7 +23,7 @@ const TRUST_SPECS = [
   },
   {
     title: "DATA PRESERVED",
-    subtitle: "Cancel anytime; we never delete resumes",
+    subtitle: "Plan changes never delete your resumes",
     Icon: ShieldLockIcon,
   },
 ];

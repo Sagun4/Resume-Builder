@@ -40,18 +40,34 @@ export function mapUserProfileRow(
       fullName: fallback.fullName,
       email: fallback.email,
       plan: "free",
+      role: "user",
       subscriptionStatus: "inactive",
       currentPeriodEnd: null,
+      proRequestStatus: "none",
+      proRequestNote: null,
+      proRequestedAt: null,
+      proReviewedAt: null,
+      proReviewNote: null,
     };
   }
   return {
     fullName: row.full_name,
     email: row.email,
     plan: row.plan,
+    role: row.role ?? "user",
     subscriptionStatus: row.subscription_status,
     currentPeriodEnd: row.current_period_end
       ? toIsoString(row.current_period_end)
       : null,
+    proRequestStatus: row.pro_request_status ?? "none",
+    proRequestNote: row.pro_request_note ?? null,
+    proRequestedAt: row.pro_requested_at
+      ? toIsoString(row.pro_requested_at)
+      : null,
+    proReviewedAt: row.pro_reviewed_at
+      ? toIsoString(row.pro_reviewed_at)
+      : null,
+    proReviewNote: row.pro_review_note ?? null,
   };
 }
 

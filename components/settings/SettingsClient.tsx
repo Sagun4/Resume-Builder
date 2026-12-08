@@ -16,6 +16,7 @@ export function SettingsClient() {
     resumes,
     usage,
     updateUserProfile,
+    cancelProRequest,
     signOut,
     deleteAccount,
   } = useWorkspace();
@@ -27,12 +28,26 @@ export function SettingsClient() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(null);
   const [portalOpen, setPortalOpen] = useState(false);
+  const [withdrawingRequest, setWithdrawingRequest] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const isPro = user.plan === "pro";
+  const isPending = !isPro && user.proRequestStatus === "pending";
+  const isRejected = !isPro && user.proRequestStatus === "rejected";
+
+  const handleWithdrawProRequest = async () => {
+    setWithdrawingRequest(true);
+    const res = await cancelProRequest();
+    setWithdrawingRequest(false);
+    if (!res.ok) {
+      setStatusBanner(`Could not withdraw Pro request: ${res.error}`);
+      return;
+    }
+    setStatusBanner("Your pending Pro access request was withdrawn.");
+  };
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,7 +87,7 @@ export function SettingsClient() {
     <main className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:py-10">
       <div className="border-b border-[#0E0E0E]/12 pb-6">
         <p className="font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
-          ACCOUNT &amp; BILLING
+          ACCOUNT &amp; PLAN
         </p>
         <h1 className="mt-1.5 text-[30px] font-extrabold leading-none tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[36px]">
           WORKSPACE SETTINGS
@@ -161,12 +176,12 @@ export function SettingsClient() {
           </form>
         </section>
 
-        {/* 2. Plan & Billing */}
+        {/* 2. Plan & Quotas */}
         <section className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#0E0E0E]/10 pb-4">
             <div>
               <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#666660] uppercase">
-                02 SUBSCRIPTION &amp; QUOTAS ({usage.monthUtc})
+                02 PLAN ACCESS &amp; QUOTAS ({usage.monthUtc})
               </p>
               <div className="mt-1 flex items-center gap-2.5">
                 <h2 className="text-[16px] font-bold tracking-[0.1em] uppercase">
@@ -176,10 +191,16 @@ export function SettingsClient() {
                   className={`px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] uppercase ${
                     isPro
                       ? "bg-[#0E0E0E] text-[#F5F5F2]"
-                      : "border border-[#0E0E0E]/25 bg-[#EFEFEB] text-[#0E0E0E]"
+                      : isPending
+                        ? "bg-[#0E0E0E] text-amber-300"
+                        : "border border-[#0E0E0E]/25 bg-[#EFEFEB] text-[#0E0E0E]"
                   }`}
                 >
-                  {isPro ? "$9 / MONTH" : "$0 / FOREVER"}
+                  {isPro
+                    ? "FREE • ADMIN APPROVED"
+                    : isPending
+                      ? "PRO PENDING"
+                      : "$0 / FREE"}
                 </span>
               </div>
             </div>
@@ -190,7 +211,16 @@ export function SettingsClient() {
                 onClick={() => setPortalOpen(true)}
                 className="border border-[#0E0E0E] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#0E0E0E] hover:text-white"
               >
-                MANAGE PLAN
+                PLAN DETAILS
+              </button>
+            ) : isPending ? (
+              <button
+                type="button"
+                disabled={withdrawingRequest}
+                onClick={() => void handleWithdrawProRequest()}
+                className="border border-[#991b1b] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase hover:bg-[#991b1b] hover:text-white disabled:opacity-55"
+              >
+                {withdrawingRequest ? "WITHDRAWING..." : "WITHDRAW REQUEST"}
               </button>
             ) : (
               <button
@@ -198,11 +228,43 @@ export function SettingsClient() {
                 onClick={() => setUpgradeReason("resume_limit")}
                 className="inline-flex items-center gap-2 bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27]"
               >
-                <span>UPGRADE TO PRO ($9/MO)</span>
+                <span>
+                  {isRejected ? "RE-REQUEST FREE PRO" : "REQUEST FREE PRO"}
+                </span>
                 <ArrowRightIcon className="h-3 w-3" />
               </button>
             )}
           </div>
+
+          {isPending && (
+            <div className="mt-4 border border-[#0E0E0E] bg-[#0E0E0E] px-4 py-3 text-[#F5F5F2]">
+              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-amber-300 uppercase">
+                PRO ACCESS REQUEST PENDING ADMIN APPROVAL
+              </p>
+              <p className="mt-1 font-mono text-[10px] text-[#C8C8C0]">
+                REQUESTED:{" "}
+                {user.proRequestedAt
+                  ? new Date(user.proRequestedAt).toLocaleString("en-US")
+                  : "Recently"}
+              </p>
+              {user.proRequestNote && (
+                <p className="mt-1.5 border-l-2 border-white/40 pl-2.5 text-[12px] text-[#EFEFEB]">
+                  {user.proRequestNote}
+                </p>
+              )}
+            </div>
+          )}
+
+          {isRejected && (
+            <div className="mt-4 border-l-2 border-[#991b1b] bg-[#991b1b]/10 px-4 py-3 text-[12.5px] text-[#991b1b]">
+              <p className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
+                PRO ACCESS REQUEST NOT APPROVED
+              </p>
+              {user.proReviewNote && (
+                <p className="mt-1">Admin note: {user.proReviewNote}</p>
+              )}
+            </div>
+          )}
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="border border-[#0E0E0E]/12 bg-[#F7F7F5] p-4">
@@ -241,9 +303,9 @@ export function SettingsClient() {
           </div>
 
           <p className="mt-4 text-[12.5px] leading-relaxed text-[#52524E]">
-            <strong>Downgrade Guarantee:</strong> If you ever downgrade from Pro to Free,
-            none of your resumes are deleted — your most recently updated resume remains
-            editable and additional resumes stay safely readable.
+            <strong>Downgrade Guarantee:</strong> If your Pro access is ever downgraded to
+            Free, none of your resumes are deleted — your most recently updated resume
+            remains editable and additional resumes stay safely readable.
           </p>
         </section>
 
@@ -309,10 +371,10 @@ export function SettingsClient() {
             <div className="flex items-center justify-between bg-[#0E0E0E] px-5 py-4 text-[#F5F5F2]">
               <div>
                 <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
-                  SUBSCRIPTION MANAGEMENT
+                  PLAN ACCESS DETAILS
                 </p>
                 <h3 className="mt-0.5 text-[16px] font-bold tracking-[0.12em] uppercase">
-                  CRAFTCV PRO ($9/MO)
+                  CRAFTCV PRO ($0 / FREE)
                 </h3>
               </div>
               <button
@@ -329,13 +391,16 @@ export function SettingsClient() {
                 <p className="text-[#52524E]">
                   STATUS: {user.subscriptionStatus.toUpperCase()}
                 </p>
-                <p className="mt-1 text-[#0E0E0E]">PLAN TIER: PRO UNLIMITED</p>
+                <p className="mt-1 text-[#0E0E0E]">
+                  PLAN TIER: PRO UNLIMITED ($0 / FREE &bull; ADMIN APPROVED)
+                </p>
                 <p className="mt-1 text-[#52524E]">STORAGE: NEON POSTGRES</p>
               </div>
               <p className="text-[12.5px] leading-relaxed text-[#52524E]">
-                Subscription changes are managed through verified billing webhooks.
-                Downgrading to Free preserves all existing resumes, keeping your most
-                recently updated resume editable while extra resumes remain readable.
+                Pro access is 100% free and managed by workspace administrators.
+                If Pro access is ever revoked, all existing resumes are preserved, keeping
+                your most recently updated resume editable while extra resumes remain
+                readable.
               </p>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button

@@ -92,6 +92,7 @@ export function ResumeEditorWorkspace({ resumeId }: ResumeEditorWorkspaceProps) 
       liveResume={storedResume}
       readOnly={isResumeReadOnly(storedResume.id)}
       userPlan={user.plan}
+      proRequestStatus={user.proRequestStatus}
       onPersist={(patch, options) => updateResume(storedResume.id, patch, options)}
       checkPrintDialogQuota={checkPrintDialogQuota}
       consumePrintDialogQuota={(templateId) =>
@@ -105,6 +106,7 @@ function ResumeEditorLoaded({
   liveResume,
   readOnly,
   userPlan,
+  proRequestStatus,
   onPersist,
   checkPrintDialogQuota,
   consumePrintDialogQuota,
@@ -112,6 +114,7 @@ function ResumeEditorLoaded({
   liveResume: ResumeRecord;
   readOnly: boolean;
   userPlan: "free" | "pro";
+  proRequestStatus: "none" | "pending" | "approved" | "rejected";
   onPersist: (
     patch: Partial<{
       title: string;
@@ -497,7 +500,7 @@ function ResumeEditorLoaded({
           <p className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] uppercase">
             <AlertTriangleIcon className="h-3.5 w-3.5" />
             <span>
-              READ-ONLY RESUME (FREE PLAN) &mdash; UPGRADE TO PRO TO EDIT MULTIPLE RESUMES
+              READ-ONLY RESUME (FREE PLAN) &mdash; REQUEST FREE PRO TO EDIT MULTIPLE RESUMES
             </span>
           </p>
           <button
@@ -505,7 +508,9 @@ function ResumeEditorLoaded({
             onClick={() => setUpgradeReason("read_only_resume")}
             className="bg-[#F5F5F2] px-3 py-1 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase"
           >
-            UPGRADE TO PRO
+            {proRequestStatus === "pending"
+              ? "PRO REQUEST PENDING"
+              : "REQUEST FREE PRO"}
           </button>
         </div>
       )}
@@ -514,7 +519,7 @@ function ResumeEditorLoaded({
         <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#0E0E0E]/15 bg-[#EFEFEB] px-5 py-2.5 text-[#0E0E0E]">
           <p className="font-mono text-[10px] tracking-[0.1em] uppercase">
             THIS RESUME USES THE <strong>{draft.templateId.toUpperCase()}</strong> PRO
-            TEMPLATE. SWITCH TO STANDARD OR UPGRADE TO EXPORT PDF.
+            TEMPLATE. SWITCH TO STANDARD OR REQUEST FREE PRO TO EXPORT PDF.
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -531,7 +536,7 @@ function ResumeEditorLoaded({
               onClick={() => setUpgradeReason("pro_template")}
               className="bg-[#0E0E0E] px-3 py-1 font-mono text-[9.5px] font-semibold text-white uppercase"
             >
-              UPGRADE
+              REQUEST PRO
             </button>
           </div>
         </div>

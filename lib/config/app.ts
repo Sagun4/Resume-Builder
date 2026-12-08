@@ -14,6 +14,7 @@ export const ROUTES = {
   signUp: "/sign-up",
   dashboard: "/dashboard",
   settings: "/settings",
+  admin: "/admin",
   privacy: "/privacy",
   terms: "/terms",
 } as const;
@@ -44,10 +45,10 @@ export const PRICING = {
   pro: {
     id: "pro",
     name: "Pro",
-    priceMonthly: 9,
-    badge: "UNLIMITED",
+    priceMonthly: 0,
+    badge: "UNLIMITED • FREE",
     subtitle:
-      "Tailor a dedicated resume for every application without caps or compromises.",
+      "Tailor a dedicated resume for every application — 100% free once approved by an admin.",
     limits: {
       maxResumes: Infinity,
       templates: ["standard", "modern", "compact"] as const,
@@ -60,8 +61,8 @@ export const PRICING = {
       "Unlimited AI bullet rewrites, summaries & JD scans",
       "Unlimited Letter & A4 PDF print-dialog opens",
       "Full font-size, margin & accent controls",
-      "Read-only data preservation if you ever cancel",
-      "Instant billing management via Stripe Portal",
+      "Read-only data preservation if Pro access is ever revoked",
+      "100% free forever — unlocked upon admin approval",
     ],
   },
 } as const;

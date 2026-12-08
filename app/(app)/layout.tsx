@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { functionBaseUrl } from "@neon/env";
+import { resolveIsAdmin } from "@/lib/auth/admin";
 import { auth } from "@/lib/auth/server";
 import { ROUTES } from "@/lib/config/app";
 import { ensureUserProfile } from "@/lib/db";
@@ -23,6 +24,10 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
 
   const monthUtc = getCurrentUtcMonth();
   const bootstrap = await loadWorkspaceBootstrap(session.user.id, monthUtc);
+  const isAdmin = resolveIsAdmin({
+    sessionUser: session.user,
+    profileRole: bootstrap.initialProfiles[0]?.role,
+  });
   const assistantFunctionUrl = functionBaseUrl("assistant");
   const realtimeUrl =
     process.env.NEON_REALTIME_URL ??
@@ -36,6 +41,7 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
         userId={session.user.id}
         sessionEmail={session.user.email}
         sessionName={session.user.name ?? ""}
+        isAdmin={isAdmin}
         assistantFunctionUrl={assistantFunctionUrl}
         bootstrap={bootstrap}
       >

@@ -63,6 +63,7 @@ export interface WorkspaceContextValue {
   hydrated: boolean;
   userId: string;
   user: UserProfileMock;
+  isAdmin: boolean;
   resumes: ResumeRecord[];
   usage: UsageCounters;
   realtimeStatus: RealtimeSyncStatus;
@@ -142,6 +143,8 @@ export interface WorkspaceContextValue {
     | { ok: false; reason: "pro_template" | "print_quota" | "error"; error?: string }
   >;
   updateUserProfile: (patch: { fullName: string }) => Promise<PersistResult>;
+  requestProAccess: (note?: string) => Promise<PersistResult>;
+  cancelProRequest: () => Promise<PersistResult>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<PersistResult>;
 }
@@ -156,6 +159,7 @@ interface WorkspaceProviderProps {
   userId: string;
   sessionEmail: string;
   sessionName: string;
+  isAdmin: boolean;
   assistantFunctionUrl: string;
   bootstrap: WorkspaceBootstrapProps;
   children: ReactNode;
@@ -165,6 +169,7 @@ export function WorkspaceProvider({
   userId,
   sessionEmail,
   sessionName,
+  isAdmin: initialIsAdmin,
   assistantFunctionUrl,
   bootstrap,
   children,
@@ -342,6 +347,8 @@ export function WorkspaceProvider({
     sessionEmail,
     fallbackProfile,
   ]);
+
+  const isAdmin = initialIsAdmin || user.role === "admin";
 
   const resumes = useMemo(() => {
     const deletedSet = new Set(deletedResumeIds);
@@ -1039,6 +1046,102 @@ export function WorkspaceProvider({
     [profileLive.utils]
   );
 
+  const requestProAccess = useCallback(
+    async (note?: string): Promise<PersistResult> => {
+      try {
+        const trimmed = note?.trim() ?? "";
+        const res = await fetch("/api/pro-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(trimmed ? { note: trimmed } : {}),
+        });
+
+        const payload = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfileMock;
+          txid?: string | null;
+          error?: string;
+        };
+
+        if (res.status === 401) {
+          fullPageNavigate("/sign-in");
+          return { ok: false, error: "Session expired." };
+        }
+
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: payload.error ?? "Unable to submit Pro access request.",
+          };
+        }
+
+        if (payload.profile) {
+          setFallbackProfile({
+            profile: payload.profile,
+            updatedAtMs: Date.now(),
+          });
+        }
+
+        if (payload.txid) {
+          await profileLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
+        }
+
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error: "Network error while requesting Pro access.",
+        };
+      }
+    },
+    [profileLive.utils]
+  );
+
+  const cancelProRequest = useCallback(async (): Promise<PersistResult> => {
+    try {
+      const res = await fetch("/api/pro-request", { method: "DELETE" });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        profile?: UserProfileMock;
+        txid?: string | null;
+        error?: string;
+      };
+
+      if (res.status === 401) {
+        fullPageNavigate("/sign-in");
+        return { ok: false, error: "Session expired." };
+      }
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: payload.error ?? "Unable to withdraw Pro access request.",
+        };
+      }
+
+      if (payload.profile) {
+        setFallbackProfile({
+          profile: payload.profile,
+          updatedAtMs: Date.now(),
+        });
+      }
+
+      if (payload.txid) {
+        await profileLive.utils
+          .awaitTxId(payload.txid, 3_000)
+          .catch(() => undefined);
+      }
+
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Network error while withdrawing Pro access request.",
+      };
+    }
+  }, [profileLive.utils]);
+
   const signOut = useCallback(async () => {
     signedOutRef.current = true;
     await authClient.signOut();
@@ -1067,6 +1170,7 @@ export function WorkspaceProvider({
       hydrated: true,
       userId,
       user,
+      isAdmin,
       resumes,
       usage,
       realtimeStatus,
@@ -1088,12 +1192,15 @@ export function WorkspaceProvider({
       checkPrintDialogQuota,
       consumePrintDialogQuota,
       updateUserProfile,
+      requestProAccess,
+      cancelProRequest,
       signOut,
       deleteAccount,
     }),
     [
       userId,
       user,
+      isAdmin,
       resumes,
       usage,
       realtimeStatus,
@@ -1115,6 +1222,8 @@ export function WorkspaceProvider({
       checkPrintDialogQuota,
       consumePrintDialogQuota,
       updateUserProfile,
+      requestProAccess,
+      cancelProRequest,
       signOut,
       deleteAccount,
     ]

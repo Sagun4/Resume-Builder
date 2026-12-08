@@ -8,7 +8,7 @@ import { useWorkspace } from "@/lib/store/workspace";
 
 export function AppNavbar() {
   const pathname = usePathname();
-  const { user, resumes, realtimeStatus, signOut } = useWorkspace();
+  const { user, isAdmin, resumes, realtimeStatus, signOut } = useWorkspace();
   const [signingOut, setSigningOut] = useState(false);
 
   const firstResumeId = resumes[0]?.id;
@@ -16,6 +16,13 @@ export function AppNavbar() {
   const isDashboard = pathname === ROUTES.dashboard;
   const isEditor = pathname.startsWith("/resumes/");
   const isSettings = pathname === ROUTES.settings;
+  const isAdminRoute = pathname === ROUTES.admin;
+  const planBadgeLabel =
+    user.plan === "pro"
+      ? "PRO PLAN"
+      : user.proRequestStatus === "pending"
+        ? "PRO PENDING"
+        : "FREE PLAN";
 
   const syncLabel =
     realtimeStatus === "live"
@@ -53,7 +60,7 @@ export function AppNavbar() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <span className="hidden text-[#9A9A92] sm:inline">
-              {user.plan === "pro" ? "PRO PLAN" : "FREE PLAN"}
+              {planBadgeLabel}
             </span>
             <button
               type="button"
@@ -114,6 +121,18 @@ export function AppNavbar() {
               >
                 SETTINGS
               </Link>
+              {isAdmin && (
+                <Link
+                  href={ROUTES.admin}
+                  className={`px-3 py-1.5 font-mono text-[10.5px] tracking-[0.14em] uppercase transition-colors ${
+                    isAdminRoute
+                      ? "bg-[#0E0E0E] text-[#F5F5F2]"
+                      : "text-[#0E0E0E]/70 hover:bg-[#0E0E0E]/8 hover:text-[#0E0E0E]"
+                  }`}
+                >
+                  ADMIN
+                </Link>
+              )}
             </nav>
           </div>
 
@@ -125,7 +144,7 @@ export function AppNavbar() {
                   : "border-[#0E0E0E]/25 bg-[#FDFDFB] text-[#0E0E0E]"
               }`}
             >
-              {user.plan === "pro" ? "PRO PLAN" : "FREE PLAN"}
+              {planBadgeLabel}
             </span>
 
             <Link
