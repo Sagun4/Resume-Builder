@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { APP_NAME, ROUTES } from "@/lib/config/app";
+import { AuthAwareLink } from "./AuthAwareLink";
 import {
   ACT_DURATION_MS,
   HERO_ACTS,
@@ -106,12 +106,14 @@ export function HeroSection() {
 
             {/* Bottom-left sharp architectural CTA pair */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-6 lg:mt-0 lg:justify-start">
-              <Link
+              <AuthAwareLink
                 href={ROUTES.signUp}
+                authedHref={ROUTES.dashboard}
+                authedChildren="OPEN WORKSPACE"
                 className="inline-flex items-center justify-center bg-[#0E0E0E] px-7 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-all duration-200 hover:bg-[#2A2A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E0E0E]"
               >
                 BUILD FREE RESUME
-              </Link>
+              </AuthAwareLink>
               <a
                 href="#templates"
                 className="border-b border-[#0E0E0E] pb-1 text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-opacity hover:opacity-65"

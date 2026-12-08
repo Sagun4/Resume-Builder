@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
 import { APP_NAME, ROUTES } from "@/lib/config/app";
@@ -8,11 +8,18 @@ import { ArrowRightIcon } from "@/components/landing/EditorialIcons";
 import { GoogleBadgeIcon } from "@/components/app/AppIcons";
 
 export default function SignInPage() {
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sessionLoading && session?.user) {
+      window.location.replace(ROUTES.dashboard);
+    }
+  }, [sessionLoading, session?.user]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -86,6 +93,11 @@ export default function SignInPage() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
+        {session?.user ? (
+          <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] p-8 text-center font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
+            ALREADY SIGNED IN &bull; OPENING WORKSPACE...
+          </div>
+        ) : (
         <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] shadow-[0_24px_54px_-24px_rgba(14,14,14,0.28)]">
           <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
@@ -186,6 +198,7 @@ export default function SignInPage() {
             </p>
           </div>
         </div>
+        )}
       </main>
     </div>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ROUTES } from "@/lib/config/app";
+import { AuthAwareLink } from "./AuthAwareLink";
 import { ArrowRightIcon, CheckMarkIcon, SparkleIcon } from "./EditorialIcons";
 
 interface BulletPreset {
@@ -125,13 +125,20 @@ export function AtsInteractiveShowcase() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-5">
-              <Link
+              <AuthAwareLink
                 href={ROUTES.signUp}
+                authedHref={ROUTES.dashboard}
+                authedChildren={
+                  <>
+                    <span>OPEN WORKSPACE</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
+                  </>
+                }
                 className="inline-flex items-center gap-2.5 bg-[#0E0E0E] px-7 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
               >
                 <span>LAUNCH FREE EDITOR</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
-              </Link>
+              </AuthAwareLink>
               <span className="font-mono text-[10.5px] tracking-[0.14em] text-[#3C3C38] uppercase">
                 10 FREE AI USES / MONTH
               </span>

@@ -79,7 +79,7 @@ export function AppNavbar() {
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6 sm:gap-8">
             <Link
-              href={ROUTES.dashboard}
+              href={ROUTES.home}
               className="text-[18px] font-bold tracking-[0.22em] text-[#0E0E0E] uppercase sm:text-[20px]"
             >
               {APP_NAME}

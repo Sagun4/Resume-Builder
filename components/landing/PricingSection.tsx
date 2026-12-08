@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { PRICING, ROUTES } from "@/lib/config/app";
+import { AuthAwareLink } from "./AuthAwareLink";
 import { ArrowRightIcon, CheckMarkIcon } from "./EditorialIcons";
 
 export function PricingSection() {
@@ -70,13 +70,20 @@ export function PricingSection() {
             </div>
 
             <div className="mt-9 pt-2">
-              <Link
+              <AuthAwareLink
                 href={ROUTES.signUp}
+                authedHref={ROUTES.dashboard}
+                authedChildren={
+                  <>
+                    <span>OPEN WORKSPACE</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
+                  </>
+                }
                 className="flex w-full items-center justify-center gap-2 border border-[#0E0E0E] bg-transparent px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#0E0E0E] hover:text-[#F5F5F2]"
               >
                 <span>START FREE</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
-              </Link>
+              </AuthAwareLink>
             </div>
           </div>
 
@@ -123,13 +130,14 @@ export function PricingSection() {
             </div>
 
             <div className="mt-9 pt-2">
-              <Link
+              <AuthAwareLink
                 href={`${ROUTES.signUp}?plan=pro`}
+                authedHref={`${ROUTES.dashboard}?requestPro=1`}
                 className="flex w-full items-center justify-center gap-2 bg-[#F5F5F2] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
               >
                 <span>REQUEST FREE PRO</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
-              </Link>
+              </AuthAwareLink>
             </div>
           </div>
         </div>

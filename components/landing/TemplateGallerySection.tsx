@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ROUTES } from "@/lib/config/app";
+import { AuthAwareLink } from "./AuthAwareLink";
 import {
   ACCENT_COLORS,
   PAGE_DIMENSIONS,
@@ -451,13 +451,14 @@ export function TemplateGallerySection() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-[#0E0E0E]/10 pt-4">
                   <span className="text-[11px] text-[#666660]">{template.bestFor}</span>
-                  <Link
+                  <AuthAwareLink
                     href={`${ROUTES.signUp}?template=${template.id}`}
+                    authedHref={ROUTES.dashboard}
                     className="inline-flex shrink-0 items-center gap-1.5 border-b border-[#0E0E0E] pb-0.5 text-[10.5px] font-semibold tracking-[0.14em] text-[#0E0E0E] uppercase transition-all group-hover:gap-2.5"
                   >
                     <span>USE</span>
                     <ArrowRightIcon className="h-3 w-3" />
-                  </Link>
+                  </AuthAwareLink>
                 </div>
               </div>
             </article>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { APP_NAME, ROUTES } from "@/lib/config/app";
+import { AuthAwareLink } from "./AuthAwareLink";
 import { ArrowRightIcon } from "./EditorialIcons";
 
 export function MarketingFooter() {
@@ -20,19 +21,28 @@ export function MarketingFooter() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6">
-            <Link
+            <AuthAwareLink
               href={ROUTES.signUp}
+              authedHref={ROUTES.dashboard}
+              authedChildren={
+                <>
+                  <span>OPEN WORKSPACE</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" />
+                </>
+              }
               className="inline-flex items-center gap-2.5 bg-[#F5F5F2] px-8 py-4 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
             >
               <span>CREATE FREE RESUME</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />
-            </Link>
-            <Link
+            </AuthAwareLink>
+            <AuthAwareLink
               href={ROUTES.signIn}
+              authedHref={ROUTES.dashboard}
+              authedChildren="DASHBOARD"
               className="border-b border-white/60 pb-1 text-[11px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:border-white"
             >
               SIGN IN
-            </Link>
+            </AuthAwareLink>
           </div>
         </div>
       </div>

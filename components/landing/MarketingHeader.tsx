@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { authClient } from "@/lib/auth/client";
 import { APP_NAME, ROUTES } from "@/lib/config/app";
 import {
   CloseIcon,
@@ -20,6 +21,8 @@ const PRIMARY_NAV = [
 
 export function MarketingHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session } = authClient.useSession();
+  const isSignedIn = Boolean(session?.user);
 
   return (
     <header className="sticky top-0 z-50 w-full">
@@ -38,8 +41,11 @@ export function MarketingHeader() {
               PRO FREE (APPROVAL)
             </a>
             <span className="text-white/25">|</span>
-            <Link href={ROUTES.signIn} className="transition-colors hover:text-white">
-              SIGN IN
+            <Link
+              href={isSignedIn ? ROUTES.dashboard : ROUTES.signIn}
+              className="transition-colors hover:text-white"
+            >
+              {isSignedIn ? "WORKSPACE" : "SIGN IN"}
             </Link>
           </div>
         </div>
@@ -86,27 +92,52 @@ export function MarketingHeader() {
 
           {/* Right: Editorial utility actions with thin-stroke icons */}
           <div className="flex items-center justify-end gap-5 sm:gap-6">
-            <Link
-              href={ROUTES.dashboard}
-              className="hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#0E0E0E]/80 uppercase transition-colors hover:text-[#0E0E0E] xl:inline-flex"
-            >
-              <ScanTargetIcon className="h-3.5 w-3.5" />
-              <span>DASHBOARD</span>
-            </Link>
-            <Link
-              href={ROUTES.signIn}
-              className="hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#0E0E0E]/80 uppercase transition-colors hover:text-[#0E0E0E] sm:inline-flex"
-            >
-              <UserMinimalIcon className="h-3.5 w-3.5" />
-              <span>LOGIN</span>
-            </Link>
-            <Link
-              href={ROUTES.dashboard}
-              className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-3.5 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:px-4"
-            >
-              <SparkleIcon className="h-3.5 w-3.5" />
-              <span>OPEN APP</span>
-            </Link>
+            {isSignedIn ? (
+              <>
+                <Link
+                  href={ROUTES.settings}
+                  className="hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#0E0E0E]/80 uppercase transition-colors hover:text-[#0E0E0E] xl:inline-flex"
+                >
+                  <UserMinimalIcon className="h-3.5 w-3.5" />
+                  <span className="max-w-[140px] truncate">
+                    {session?.user?.name || "ACCOUNT"}
+                  </span>
+                </Link>
+                <Link
+                  href={ROUTES.dashboard}
+                  className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-3.5 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:px-4"
+                >
+                  <SparkleIcon className="h-3.5 w-3.5" />
+                  <span>OPEN WORKSPACE</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={ROUTES.dashboard}
+                  prefetch={false}
+                  className="hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#0E0E0E]/80 uppercase transition-colors hover:text-[#0E0E0E] xl:inline-flex"
+                >
+                  <ScanTargetIcon className="h-3.5 w-3.5" />
+                  <span>DASHBOARD</span>
+                </Link>
+                <Link
+                  href={ROUTES.signIn}
+                  className="hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.14em] text-[#0E0E0E]/80 uppercase transition-colors hover:text-[#0E0E0E] sm:inline-flex"
+                >
+                  <UserMinimalIcon className="h-3.5 w-3.5" />
+                  <span>LOGIN</span>
+                </Link>
+                <Link
+                  href={ROUTES.dashboard}
+                  prefetch={false}
+                  className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-3.5 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:px-4"
+                >
+                  <SparkleIcon className="h-3.5 w-3.5" />
+                  <span>OPEN APP</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -125,20 +156,32 @@ export function MarketingHeader() {
                 </a>
               ))}
               <div className="flex items-center gap-3 pt-2">
-                <Link
-                  href={ROUTES.signIn}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 border border-[#0E0E0E] py-2.5 text-center text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase"
-                >
-                  LOGIN
-                </Link>
-                <Link
-                  href={ROUTES.signUp}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 bg-[#0E0E0E] py-2.5 text-center text-[11px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase"
-                >
-                  BUILD FREE
-                </Link>
+                {isSignedIn ? (
+                  <Link
+                    href={ROUTES.dashboard}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 bg-[#0E0E0E] py-2.5 text-center text-[11px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase"
+                  >
+                    OPEN WORKSPACE
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href={ROUTES.signIn}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 border border-[#0E0E0E] py-2.5 text-center text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase"
+                    >
+                      LOGIN
+                    </Link>
+                    <Link
+                      href={ROUTES.signUp}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 bg-[#0E0E0E] py-2.5 text-center text-[11px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase"
+                    >
+                      BUILD FREE
+                    </Link>
+                  </>
+                )}
               </div>
             </nav>
           </div>

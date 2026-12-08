@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -11,6 +11,7 @@ import { GoogleBadgeIcon } from "@/components/app/AppIcons";
 function SignUpFormInner() {
   const searchParams = useSearchParams();
   const wantsPro = searchParams.get("plan") === "pro";
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +19,22 @@ function SignUpFormInner() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sessionLoading && session?.user) {
+      window.location.replace(
+        wantsPro ? `${ROUTES.dashboard}?requestPro=1` : ROUTES.dashboard
+      );
+    }
+  }, [sessionLoading, session?.user, wantsPro]);
+
+  if (session?.user) {
+    return (
+      <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] p-8 text-center font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
+        ALREADY SIGNED IN &bull; OPENING WORKSPACE...
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
