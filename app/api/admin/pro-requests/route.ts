@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { isAdminEmail, requireAdminSession } from "@/lib/auth/admin";
 import { db } from "@/lib/db";
@@ -6,6 +7,8 @@ import { resumes, userProfiles } from "@/lib/db/schema";
 import type { AdminUserSummary } from "@/lib/types/resume";
 
 export async function GET() {
+  await connection();
+
   const admin = await requireAdminSession();
   if (!admin.ok) {
     return Response.json({ error: admin.error }, { status: admin.status });
