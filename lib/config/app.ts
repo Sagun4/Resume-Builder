@@ -1,4 +1,4 @@
-export const APP_NAME = "CraftCV";
+export const APP_NAME = "ICRAFTCV";
 
 export const APP_TAGLINE = "Single-column ATS resumes crafted with precision.";
 

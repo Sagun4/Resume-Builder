@@ -44,7 +44,7 @@ export async function ensureUserProfile(user: {
   name?: string | null;
 }) {
   const fallbackName =
-    user.name?.trim() || user.email.split("@")[0] || "CraftCV User";
+    user.name?.trim() || user.email.split("@")[0] || "ICRAFTCV User";
 
   await db
     .insert(schema.userProfiles)

@@ -68,11 +68,11 @@ async function verifyBearerToken(
     const email =
       typeof payload.email === "string"
         ? payload.email
-        : `${payload.sub}@users.craftcv.local`;
+        : `${payload.sub}@users.icraftcv.local`;
     const name =
       typeof payload.name === "string" && payload.name.trim().length > 0
         ? payload.name.trim()
-        : email.split("@")[0] || "CraftCV User";
+        : email.split("@")[0] || "ICRAFTCV User";
 
     return { userId: payload.sub, email, name };
   } catch {
@@ -213,7 +213,7 @@ app.get("/health", async (c) => {
   const [ping] = await db.execute(sql`SELECT 1 AS ok`).then((r) => r.rows);
   return c.json({
     ok: Boolean(ping),
-    service: "craftcv-assistant",
+    service: "icraftcv-assistant",
     aiProvider: "gemini",
     model: getGeminiModel(),
     geminiConfigured: Boolean(

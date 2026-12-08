@@ -26,12 +26,12 @@ export function AppNavbar() {
 
   const syncLabel =
     realtimeStatus === "live"
-      ? "NEON REALTIME: LIVE"
+      ? "CLOUD SYNC: LIVE"
       : realtimeStatus === "stale"
-        ? "NEON REALTIME: RECONNECTING"
+        ? "CLOUD SYNC: RECONNECTING"
         : realtimeStatus === "error"
-          ? "NEON REALTIME: OFFLINE"
-          : "NEON REALTIME: SYNCING";
+          ? "CLOUD SYNC: OFFLINE"
+          : "CLOUD SYNC: SYNCING";
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -40,7 +40,7 @@ export function AppNavbar() {
 
   return (
     <header className="no-print sticky top-0 z-40 w-full">
-      {/* Live Neon backend status strip */}
+      {/* Live workspace sync status strip */}
       <div className="bg-[#0E0E0E] text-[#F5F5F2]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">

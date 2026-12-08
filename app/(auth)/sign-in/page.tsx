@@ -89,7 +89,7 @@ export default function SignInPage() {
         <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] shadow-[0_24px_54px_-24px_rgba(14,14,14,0.28)]">
           <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
-              NEON AUTH &bull; SECURE SESSION
+              {APP_NAME} &bull; SECURE SIGN IN
             </p>
             <h1 className="mt-1 text-[20px] font-bold tracking-[0.12em] uppercase">
               SIGN IN TO {APP_NAME}

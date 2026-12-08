@@ -8,7 +8,7 @@ export default defineConfig({
   auth: true,
   functions: {
     assistant: {
-      name: "CraftCV AI & ATS Assistant",
+      name: "ICRAFTCV AI & ATS Assistant",
       source: "./functions/assistant/index.ts",
       env: {
         GEMINI_API_KEY: { value: process.env.GEMINI_API_KEY, required: true },

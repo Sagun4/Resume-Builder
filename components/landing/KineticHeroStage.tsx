@@ -90,9 +90,9 @@ export function KineticHeroStage({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className="relative mx-auto flex w-full max-w-[440px] flex-col items-center select-none"
-      aria-label="Animated CraftCV resume engineering showcase"
+      aria-label="Animated ICRAFTCV resume engineering showcase"
     >
-      {/* Main Kinetic Stage Frame — positioned directly over the monumental CRAFTCV letters */}
+      {/* Main Kinetic Stage Frame — positioned directly over the monumental ICRAFTCV letters */}
       <div className="relative h-[470px] w-[320px] sm:h-[535px] sm:w-[385px] lg:h-[565px] lg:w-[415px]">
         {/* Architectural floor shadow (grounding the monolith like the reference figure) */}
         <div

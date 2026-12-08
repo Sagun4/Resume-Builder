@@ -88,7 +88,7 @@ export function AiBulletModal({
           <div>
             <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
               <SparkleIcon className="h-3 w-3" />
-              <span>GEMINI AI &bull; NEON FUNCTIONS</span>
+              <span>AI WRITING ASSISTANT</span>
             </p>
             <h2
               id="ai-bullet-modal-title"

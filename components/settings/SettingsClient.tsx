@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PRICING } from "@/lib/config/app";
+import { APP_NAME, PRICING } from "@/lib/config/app";
 import {
   useWorkspace,
   type EntitlementBlockReason,
@@ -113,7 +113,7 @@ export function SettingsClient() {
         <section className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-6">
           <div className="border-b border-[#0E0E0E]/10 pb-3">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#666660] uppercase">
-              01 IDENTITY &bull; NEON AUTH + POSTGRES
+              01 ACCOUNT IDENTITY
             </p>
             <h2 className="mt-1 text-[16px] font-bold tracking-[0.1em] uppercase">
               ACCOUNT PROFILE
@@ -139,7 +139,7 @@ export function SettingsClient() {
 
             <div>
               <label className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase">
-                Email Address (Neon Auth)
+                Email Address
               </label>
               <input
                 type="email"
@@ -169,7 +169,7 @@ export function SettingsClient() {
               </button>
               {profileSaved && (
                 <span className="font-mono text-[10px] tracking-[0.14em] text-[#0f766e] uppercase">
-                  SAVED TO NEON POSTGRES ✓
+                  CHANGES SAVED ✓
                 </span>
               )}
             </div>
@@ -326,7 +326,7 @@ export function SettingsClient() {
                 Sign Out of This Device
               </p>
               <p className="mt-0.5 text-[12.5px] text-[#52524E]">
-                Ends your Neon Auth session cookie and disconnects live workspace sync.
+                Ends your active session on this device and disconnects live workspace sync.
               </p>
             </div>
             <button
@@ -345,7 +345,7 @@ export function SettingsClient() {
               </p>
               <p className="mt-0.5 text-[12.5px] text-[#52524E]">
                 Permanently deletes your profile, all saved resumes, and usage history from
-                Neon Postgres, then signs you out.
+                your account, then signs you out.
               </p>
             </div>
             <button
@@ -374,7 +374,7 @@ export function SettingsClient() {
                   PLAN ACCESS DETAILS
                 </p>
                 <h3 className="mt-0.5 text-[16px] font-bold tracking-[0.12em] uppercase">
-                  CRAFTCV PRO ($0 / FREE)
+                  {APP_NAME} PRO ($0 / FREE)
                 </h3>
               </div>
               <button
@@ -394,7 +394,7 @@ export function SettingsClient() {
                 <p className="mt-1 text-[#0E0E0E]">
                   PLAN TIER: PRO UNLIMITED ($0 / FREE &bull; ADMIN APPROVED)
                 </p>
-                <p className="mt-1 text-[#52524E]">STORAGE: NEON POSTGRES</p>
+                <p className="mt-1 text-[#52524E]">STORAGE: CLOUD SYNCED</p>
               </div>
               <p className="text-[12.5px] leading-relaxed text-[#52524E]">
                 Pro access is 100% free and managed by workspace administrators.
@@ -433,8 +433,8 @@ export function SettingsClient() {
             </h3>
             <p className="mt-2 text-[13px] leading-relaxed text-[#52524E]">
               Type <strong className="font-mono text-[#0E0E0E]">DELETE</strong> below to
-              permanently remove your profile, resumes, and usage history from Neon
-              Postgres and sign out.
+              permanently remove your profile, resumes, and usage history from your
+              account and sign out.
             </p>
             <input
               type="text"

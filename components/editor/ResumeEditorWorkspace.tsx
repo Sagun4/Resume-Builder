@@ -22,6 +22,7 @@ import {
   EyeOffIcon,
 } from "@/components/app/AppIcons";
 import { UpgradeModal } from "@/components/app/UpgradeModal";
+import { PageContentSkeleton } from "@/components/app/WorkspaceSkeleton";
 import { AiBulletModal } from "./ai/AiBulletModal";
 import { AtsJdPanel } from "./ats/AtsJdPanel";
 import { EditorToolbar } from "./EditorToolbar";
@@ -57,11 +58,7 @@ export function ResumeEditorWorkspace({ resumeId }: ResumeEditorWorkspaceProps) 
   const storedResume = resumes.find((r) => r.id === resumeId) ?? null;
 
   if (!hydrated) {
-    return (
-      <div className="mx-auto max-w-[1440px] px-6 py-16 font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
-        LOADING RESUME EDITOR...
-      </div>
-    );
+    return <PageContentSkeleton />;
   }
 
   if (!storedResume) {
@@ -237,7 +234,7 @@ function ResumeEditorLoaded({
       setSaveError(null);
       setSaveStatus("saved");
       if (notifyOnSuccess) {
-        showToast("Changes saved to Neon Postgres.");
+        showToast("Changes saved.");
       }
     } finally {
       inFlightRef.current = false;
@@ -481,7 +478,7 @@ function ResumeEditorLoaded({
             <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
             <span>
               SAVE FAILED (UNSAVED CHANGES):{" "}
-              {saveError ?? "Unable to save changes to Neon Postgres."}
+              {saveError ?? "Unable to save changes. Please retry."}
             </span>
           </p>
           <button

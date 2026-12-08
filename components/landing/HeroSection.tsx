@@ -67,7 +67,7 @@ export function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-1/2 z-0 flex -translate-y-[54%] items-center justify-center overflow-hidden px-2 select-none"
       >
-        <span className="whitespace-nowrap text-center text-[20vw] font-extrabold leading-[0.84] tracking-[-0.035em] text-[#0E0E0E] uppercase sm:text-[18.8vw] xl:text-[17.6vw]">
+        <span className="whitespace-nowrap text-center text-[18vw] font-extrabold leading-[0.84] tracking-[-0.035em] text-[#0E0E0E] uppercase sm:text-[16.8vw] xl:text-[15.6vw]">
           {APP_NAME}
         </span>
       </div>
@@ -121,7 +121,7 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* CENTER KINETIC STAGE (Overlapping the giant CRAFTCV typography!) */}
+          {/* CENTER KINETIC STAGE (Overlapping the giant ICRAFTCV typography!) */}
           <div className="order-1 lg:order-2 lg:col-span-6">
             <KineticHeroStage
               activeAct={activeAct}

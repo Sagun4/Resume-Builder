@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageContentSkeleton } from "@/components/app/WorkspaceSkeleton";
 import { ResumeEditorWorkspace } from "@/components/editor/ResumeEditorWorkspace";
 
 async function ResumeEditorLoader({
@@ -16,13 +17,7 @@ export default function ResumeEditorPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[1440px] px-6 py-12 font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
-          LOADING RESUME WORKSPACE...
-        </div>
-      }
-    >
+    <Suspense fallback={<PageContentSkeleton />}>
       <ResumeEditorLoader params={params} />
     </Suspense>
   );

@@ -35,14 +35,13 @@ export default function PrivacyPage() {
             diagnostics, and PDF exports.
           </p>
           <p>
-            In the current local UI prototype, all resume content, preferences, and simulated
-            usage counters remain exclusively inside your browser&apos;s local storage and
-            are never transmitted to third-party services.
+            Your resume content, formatting preferences, and monthly usage counters are
+            securely stored in the cloud so you can access and sync your workspace across
+            devices.
           </p>
           <p>
-            With Neon Auth, database persistence, AI writing, and admin-managed Pro
-            access, you retain full ownership of your resumes and may delete your
-            account and associated records at any time from Settings.
+            You retain full ownership of your resumes and may permanently delete your
+            account and all associated records at any time from Workspace Settings.
           </p>
         </div>
       </main>

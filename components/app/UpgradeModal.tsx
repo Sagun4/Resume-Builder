@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PRICING } from "@/lib/config/app";
+import { APP_NAME, PRICING } from "@/lib/config/app";
 import {
   useWorkspace,
   type EntitlementBlockReason,
@@ -142,7 +142,7 @@ export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
           <div className="mt-5 border border-[#0E0E0E]/15 bg-[#EFEFEB] p-4">
             <div className="flex items-baseline justify-between border-b border-[#0E0E0E]/12 pb-3">
               <span className="text-[13px] font-bold tracking-[0.14em] uppercase">
-                CRAFTCV PRO
+                {APP_NAME} PRO
               </span>
               <span className="font-mono text-[22px] font-bold">
                 ${PRICING.pro.priceMonthly}

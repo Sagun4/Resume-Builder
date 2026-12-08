@@ -11,6 +11,7 @@ import { getCurrentUtcMonth } from "@/lib/db/mappers";
 import { loadWorkspaceBootstrap } from "@/lib/realtime/queries";
 import { WorkspaceProvider } from "@/lib/store/workspace";
 import { AppNavbar } from "@/components/app/AppNavbar";
+import { WorkspaceShellSkeleton } from "@/components/app/WorkspaceSkeleton";
 import { RealtimeRoot } from "@/components/providers/RealtimeRoot";
 
 async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
@@ -63,16 +64,7 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
 
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen flex-col bg-[#F5F5F2] text-[#0E0E0E]">
-          <div className="h-[88px] w-full border-b border-[#0E0E0E]/12 bg-[#EAEAE6]" />
-          <div className="mx-auto max-w-[1440px] px-6 py-12 font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
-            CONNECTING TO NEON WORKSPACE...
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<WorkspaceShellSkeleton />}>
       <AuthenticatedWorkspace>{children}</AuthenticatedWorkspace>
     </Suspense>
   );

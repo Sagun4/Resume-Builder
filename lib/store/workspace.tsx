@@ -548,7 +548,7 @@ export function WorkspaceProvider({
           return {
             ok: false,
             reason: "storage_error",
-            error: payload.error ?? "Unable to create resume in Neon Postgres.",
+            error: payload.error ?? "Unable to create resume. Please try again.",
           };
         }
 
@@ -730,7 +730,7 @@ export function WorkspaceProvider({
         if (!res.ok) {
           return {
             ok: false,
-            error: payload.error ?? "Unable to save changes to Neon Postgres.",
+            error: payload.error ?? "Unable to save changes. Please try again.",
           };
         }
 
@@ -752,7 +752,7 @@ export function WorkspaceProvider({
       } catch {
         return {
           ok: false,
-          error: "Network error while saving changes to Neon Postgres.",
+          error: "Network error while saving changes.",
         };
       }
     },
@@ -813,7 +813,7 @@ export function WorkspaceProvider({
         return {
           ok: false,
           reason: "error",
-          error: "Unable to reach Neon Assistant Function.",
+          error: "Unable to reach the AI assistant. Please try again.",
         };
       }
     },
@@ -871,7 +871,7 @@ export function WorkspaceProvider({
         return {
           ok: false,
           reason: "error",
-          error: "Unable to reach Neon Assistant Function.",
+          error: "Unable to reach the AI assistant. Please try again.",
         };
       }
     },
@@ -935,7 +935,7 @@ export function WorkspaceProvider({
         return {
           ok: false,
           reason: "error",
-          error: "Unable to reach Neon Assistant Function.",
+          error: "Unable to reach the AI assistant. Please try again.",
         };
       }
     },
@@ -982,7 +982,7 @@ export function WorkspaceProvider({
 
         return { ok: true, ats: payload.ats };
       } catch {
-        return { ok: false, error: "Unable to reach Neon Assistant Function." };
+        return { ok: false, error: "Unable to reach the AI assistant. Please try again." };
       }
     },
     [assistantFunctionUrl, getBearerToken, resumesLive.utils]

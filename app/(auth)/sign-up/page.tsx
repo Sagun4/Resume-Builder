@@ -83,8 +83,8 @@ function SignUpFormInner() {
       <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
         <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
           {wantsPro
-            ? "NEON AUTH • FREE PRO (ADMIN APPROVAL)"
-            : "NEON AUTH • FREE FOREVER"}
+            ? `${APP_NAME} • FREE PRO (ADMIN APPROVAL)`
+            : `${APP_NAME} • FREE FOREVER`}
         </p>
         <h1 className="mt-1 text-[20px] font-bold tracking-[0.12em] uppercase">
           CREATE YOUR WORKSPACE
