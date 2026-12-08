@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { SAMPLE_JOB_DESCRIPTIONS, simulateExtractKeywords } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { SAMPLE_JOB_DESCRIPTIONS } from "@/lib/ai/engine";
+import { useWorkspace } from "@/lib/store/workspace";
 import type { AtsResult, SectionId, TargetJob } from "@/lib/types/resume";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import { CheckMarkIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
 
 interface AtsJdPanelProps {
+  resumeId: string;
   ats: AtsResult;
   targetJob: TargetJob;
   readOnly: boolean;
@@ -18,6 +20,7 @@ interface AtsJdPanelProps {
 }
 
 export function AtsJdPanel({
+  resumeId,
   ats,
   targetJob,
   readOnly,
@@ -27,44 +30,49 @@ export function AtsJdPanel({
   onQuickAddSkill,
   onQuotaBlocked,
 }: AtsJdPanelProps) {
-  const { user, remainingAiUses, consumeAiQuota } = useMockWorkspace();
+  const { user, remainingAiUses, extractAiKeywords } = useWorkspace();
   const [tab, setTab] = useState<"ats" | "jd">(initialTab);
   const [analyzing, setAnalyzing] = useState(false);
+  const [jdError, setJdError] = useState<string | null>(null);
 
   const circumference = 2 * Math.PI * 34;
   const dashOffset = circumference * (1 - ats.totalScore / 100);
 
-  const handleAnalyzeJd = () => {
+  const handleAnalyzeJd = async () => {
     if (!targetJob.description.trim()) return;
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onQuotaBlocked();
+    setJdError(null);
+    setAnalyzing(true);
+    const result = await extractAiKeywords({
+      jobTitle: targetJob.jobTitle,
+      description: targetJob.description,
+      resumeId,
+    });
+    setAnalyzing(false);
+
+    if (!result.ok) {
+      if (result.reason === "ai_quota") {
+        onQuotaBlocked();
+        return;
+      }
+      setJdError(result.error ?? "Unable to extract keywords.");
       return;
     }
 
-    setAnalyzing(true);
-    window.setTimeout(() => {
-      const keywords = simulateExtractKeywords(
-        targetJob.jobTitle,
-        targetJob.description
-      );
-      onChangeTargetJob({
-        ...targetJob,
-        extractedKeywords: keywords,
-        extractedAt: new Date().toISOString(),
-      });
-      setAnalyzing(false);
-    }, 520);
+    onChangeTargetJob({
+      ...targetJob,
+      extractedKeywords: result.keywords,
+      extractedAt: result.extractedAt,
+    });
   };
 
   const handleLoadSample = (sample: (typeof SAMPLE_JOB_DESCRIPTIONS)[number]) => {
-    const keywords = simulateExtractKeywords(sample.jobTitle, sample.description);
+    setJdError(null);
     onChangeTargetJob({
       jobTitle: sample.jobTitle,
       company: sample.company,
       description: sample.description,
-      extractedKeywords: keywords,
-      extractedAt: new Date().toISOString(),
+      extractedKeywords: [],
+      extractedAt: null,
     });
   };
 
@@ -273,6 +281,7 @@ export function AtsJdPanel({
                 <input
                   type="text"
                   disabled={readOnly}
+                  maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                   value={targetJob.jobTitle}
                   onChange={(e) =>
                     onChangeTargetJob({ ...targetJob, jobTitle: e.target.value })
@@ -288,6 +297,7 @@ export function AtsJdPanel({
                 <input
                   type="text"
                   disabled={readOnly}
+                  maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                   value={targetJob.company}
                   onChange={(e) =>
                     onChangeTargetJob({ ...targetJob, company: e.target.value })
@@ -299,19 +309,47 @@ export function AtsJdPanel({
             </div>
 
             <div>
-              <label className="block font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
-                Job Description
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="block font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
+                  Job Description
+                </label>
+                <span
+                  className={`font-mono text-[9px] tabular-nums ${
+                    targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                      ? "font-bold text-[#991b1b]"
+                      : "text-[#666660]"
+                  }`}
+                >
+                  {targetJob.description.length.toLocaleString()} /{" "}
+                  {RESUME_FIELD_LIMITS.jobDescription.toLocaleString()}
+                </span>
+              </div>
               <textarea
                 rows={5}
                 disabled={readOnly}
+                maxLength={RESUME_FIELD_LIMITS.jobDescription}
                 value={targetJob.description}
                 onChange={(e) =>
                   onChangeTargetJob({ ...targetJob, description: e.target.value })
                 }
                 placeholder="Paste the job posting here to extract high-signal keywords..."
-                className="mt-1 w-full border border-[#0E0E0E]/20 bg-white p-2.5 text-[12px] leading-relaxed outline-none focus:border-[#0E0E0E]"
+                className={`mt-1 w-full border bg-white p-2.5 text-[12px] leading-relaxed outline-none ${
+                  targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                    ? "border-[#991b1b] focus:border-[#991b1b]"
+                    : "border-[#0E0E0E]/20 focus:border-[#0E0E0E]"
+                }`}
               />
+              {targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription && (
+                <p role="alert" className="mt-1 font-mono text-[9.5px] text-[#991b1b]">
+                  Job description exceeds the{" "}
+                  {RESUME_FIELD_LIMITS.jobDescription.toLocaleString()}-character limit.
+                  Shorten it by{" "}
+                  {(
+                    targetJob.description.length - RESUME_FIELD_LIMITS.jobDescription
+                  ).toLocaleString()}{" "}
+                  characters to save.
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2">
@@ -322,7 +360,12 @@ export function AtsJdPanel({
               </span>
               <button
                 type="button"
-                disabled={readOnly || analyzing || !targetJob.description.trim()}
+                disabled={
+                  readOnly ||
+                  analyzing ||
+                  !targetJob.description.trim() ||
+                  targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                }
                 onClick={handleAnalyzeJd}
                 className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-45"
               >
@@ -330,6 +373,15 @@ export function AtsJdPanel({
                 <span>{analyzing ? "EXTRACTING..." : "ANALYZE JD"}</span>
               </button>
             </div>
+
+            {jdError && (
+              <p
+                role="alert"
+                className="border border-[#991b1b] bg-[#991b1b]/10 px-3 py-2 font-mono text-[10px] text-[#991b1b]"
+              >
+                {jdError}
+              </p>
+            )}
 
             {/* Keyword Results */}
             {ats.keywordMatch.hasTargetJob && (

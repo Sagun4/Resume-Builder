@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { simulateBulletSuggestions } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
-import { CheckMarkIcon, CloseIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
+import { useWorkspace } from "@/lib/store/workspace";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
+import {
+  CheckMarkIcon,
+  CloseIcon,
+  SparkleIcon,
+} from "@/components/landing/EditorialIcons";
 
 interface AiBulletModalProps {
   open: boolean;
@@ -26,38 +30,44 @@ export function AiBulletModal({
   onInsertBullet,
   onQuotaBlocked,
 }: AiBulletModalProps) {
-  const { user, remainingAiUses, consumeAiQuota } = useMockWorkspace();
+  const { user, remainingAiUses, generateAiBullets } = useWorkspace();
   const [mode, setMode] = useState<"rewrite" | "generate">(
     initialNotes.trim() ? "rewrite" : "generate"
   );
   const [rawNotes, setRawNotes] = useState(initialNotes);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [insertedIndexes, setInsertedIndexes] = useState<number[]>([]);
 
   if (!open) return null;
 
-  const handleGenerate = () => {
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onClose();
-      onQuotaBlocked();
+  const handleGenerate = async () => {
+    setErrorMessage(null);
+    setLoading(true);
+    setInsertedIndexes([]);
+
+    const result = await generateAiBullets({
+      role,
+      company,
+      rawNotes: mode === "rewrite" ? rawNotes : "",
+      targetJobTitle,
+      mode,
+    });
+
+    setLoading(false);
+
+    if (!result.ok) {
+      if (result.reason === "ai_quota") {
+        onClose();
+        onQuotaBlocked();
+        return;
+      }
+      setErrorMessage(result.error ?? "Unable to generate suggestions.");
       return;
     }
 
-    setLoading(true);
-    setInsertedIndexes([]);
-    window.setTimeout(() => {
-      const results = simulateBulletSuggestions({
-        role,
-        company,
-        rawNotes: mode === "rewrite" ? rawNotes : "",
-        targetJobTitle,
-        mode,
-      });
-      setSuggestions(results);
-      setLoading(false);
-    }, 520);
+    setSuggestions(result.suggestions);
   };
 
   const handleInsertOne = (bullet: string, index: number) => {
@@ -78,7 +88,7 @@ export function AiBulletModal({
           <div>
             <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
               <SparkleIcon className="h-3 w-3" />
-              <span>SIMULATED GEMINI AI ASSISTANT</span>
+              <span>GEMINI AI &bull; NEON FUNCTIONS</span>
             </p>
             <h2
               id="ai-bullet-modal-title"
@@ -114,6 +124,15 @@ export function AiBulletModal({
             </span>
           </div>
 
+          {errorMessage && (
+            <p
+              role="alert"
+              className="border border-[#991b1b] bg-[#991b1b]/10 px-3.5 py-2.5 font-mono text-[10.5px] text-[#991b1b]"
+            >
+              {errorMessage}
+            </p>
+          )}
+
           {/* Mode tabs */}
           <div className="grid grid-cols-2 border border-[#0E0E0E]/20 bg-white p-0.5">
             <button
@@ -142,15 +161,22 @@ export function AiBulletModal({
 
           {mode === "rewrite" ? (
             <div>
-              <label
-                htmlFor="ai-raw-notes"
-                className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase"
-              >
-                PASTE ROUGH NOTE OR WEAK BULLET
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="ai-raw-notes"
+                  className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase"
+                >
+                  PASTE ROUGH NOTE OR WEAK BULLET
+                </label>
+                <span className="font-mono text-[9px] tabular-nums text-[#666660]">
+                  {rawNotes.length.toLocaleString()} /{" "}
+                  {RESUME_FIELD_LIMITS.rawNotes.toLocaleString()}
+                </span>
+              </div>
               <textarea
                 id="ai-raw-notes"
                 rows={3}
+                maxLength={RESUME_FIELD_LIMITS.rawNotes}
                 value={rawNotes}
                 onChange={(e) => setRawNotes(e.target.value)}
                 placeholder='e.g., "Worked on rebuilding our billing checkout pages and made mobile loading much faster"'

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import { simulateSummaryDraft } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { useWorkspace } from "@/lib/store/workspace";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import type {
   ContactInfo,
   EducationItem,
@@ -45,6 +45,7 @@ export function ContactForm({
         <input
           type="text"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.contactShort}
           value={value.fullName}
           onChange={(e) => update("fullName", e.target.value)}
           placeholder="Elena Vance"
@@ -56,6 +57,7 @@ export function ContactForm({
         <input
           type="text"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.contactShort}
           value={value.jobTitle}
           onChange={(e) => update("jobTitle", e.target.value)}
           placeholder="Senior Product Engineer"
@@ -67,6 +69,7 @@ export function ContactForm({
         <input
           type="email"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.contactShort}
           value={value.email}
           onChange={(e) => update("email", e.target.value)}
           placeholder="elena.vance@domain.com"
@@ -78,6 +81,7 @@ export function ContactForm({
         <input
           type="tel"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.phone}
           value={value.phone}
           onChange={(e) => update("phone", e.target.value)}
           placeholder="(415) 555-0194"
@@ -89,6 +93,7 @@ export function ContactForm({
         <input
           type="text"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.contactShort}
           value={value.location}
           onChange={(e) => update("location", e.target.value)}
           placeholder="San Francisco, CA"
@@ -100,6 +105,7 @@ export function ContactForm({
         <input
           type="text"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.url}
           value={value.linkedin}
           onChange={(e) => update("linkedin", e.target.value)}
           placeholder="linkedin.com/in/elenavance"
@@ -111,6 +117,7 @@ export function ContactForm({
         <input
           type="text"
           disabled={disabled}
+          maxLength={RESUME_FIELD_LIMITS.url}
           value={value.website}
           onChange={(e) => update("website", e.target.value)}
           placeholder="elenavance.dev"
@@ -137,34 +144,48 @@ export function SummaryForm({
   onChange: (summary: string) => void;
   onQuotaBlocked: () => void;
 }) {
-  const { consumeAiQuota } = useMockWorkspace();
+  const { generateAiSummary } = useWorkspace();
   const [drafting, setDrafting] = useState(false);
   const [previousSummary, setPreviousSummary] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
 
   const wordCount = content.summary.trim()
     ? content.summary.trim().split(/\s+/).length
     : 0;
 
-  const handleAiDraft = () => {
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onQuotaBlocked();
-      return;
-    }
+  const handleAiDraft = async () => {
+    setDraftError(null);
     setPreviousSummary(content.summary);
     setDrafting(true);
-    window.setTimeout(() => {
-      const draft = simulateSummaryDraft(content, targetRole);
-      onChange(draft);
-      setDrafting(false);
-    }, 480);
+    const result = await generateAiSummary({ content, targetRole });
+    setDrafting(false);
+
+    if (!result.ok) {
+      setPreviousSummary(null);
+      if (result.reason === "ai_quota") {
+        onQuotaBlocked();
+        return;
+      }
+      setDraftError(result.error ?? "Unable to draft summary.");
+      return;
+    }
+
+    onChange(result.summary);
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] text-[#666660] uppercase">
-          2–3 CRISP SENTENCES &bull; NO FIRST-PERSON PRONOUNS ({wordCount} WORDS)
+        <span
+          className={`font-mono text-[10px] uppercase ${
+            content.summary.length > RESUME_FIELD_LIMITS.summary
+              ? "font-bold text-[#991b1b]"
+              : "text-[#666660]"
+          }`}
+        >
+          2–3 CRISP SENTENCES &bull; {wordCount} WORDS &bull;{" "}
+          {content.summary.length.toLocaleString()}/
+          {RESUME_FIELD_LIMITS.summary.toLocaleString()} CHARS
         </span>
         <div className="flex items-center gap-2">
           {previousSummary !== null && (
@@ -192,14 +213,31 @@ export function SummaryForm({
         </div>
       </div>
 
+      {draftError && (
+        <p
+          role="alert"
+          className="border border-[#991b1b] bg-[#991b1b]/10 px-3 py-2 font-mono text-[10px] text-[#991b1b]"
+        >
+          {draftError}
+        </p>
+      )}
+
       <textarea
         rows={4}
         disabled={disabled}
+        maxLength={RESUME_FIELD_LIMITS.summary}
         value={content.summary}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Concise 2–3 sentence summary highlighting years of experience, core domain, and measurable outcomes..."
         className={INPUT_CLASS}
       />
+      {content.summary.length > RESUME_FIELD_LIMITS.summary && (
+        <p role="alert" className="font-mono text-[9.5px] text-[#991b1b]">
+          Professional summary exceeds the{" "}
+          {RESUME_FIELD_LIMITS.summary.toLocaleString()}-character limit. Shorten it to
+          save.
+        </p>
+      )}
     </div>
   );
 }
@@ -296,6 +334,7 @@ export function ExperienceForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={exp.role}
                 onChange={(e) => updateItem(exp.id, { role: e.target.value })}
                 placeholder="Senior Frontend Engineer"
@@ -307,6 +346,7 @@ export function ExperienceForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={exp.company}
                 onChange={(e) => updateItem(exp.id, { company: e.target.value })}
                 placeholder="Northstar Cloud"
@@ -318,6 +358,7 @@ export function ExperienceForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={exp.location}
                 onChange={(e) => updateItem(exp.id, { location: e.target.value })}
                 placeholder="San Francisco, CA"
@@ -330,6 +371,7 @@ export function ExperienceForm({
                 <input
                   type="text"
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.date}
                   value={exp.startDate}
                   onChange={(e) => updateItem(exp.id, { startDate: e.target.value })}
                   placeholder="Jan 2023"
@@ -341,6 +383,7 @@ export function ExperienceForm({
                 <input
                   type="text"
                   disabled={disabled || exp.current}
+                  maxLength={RESUME_FIELD_LIMITS.date}
                   value={exp.current ? "Present" : exp.endDate}
                   onChange={(e) => updateItem(exp.id, { endDate: e.target.value })}
                   placeholder="Present"
@@ -393,6 +436,7 @@ export function ExperienceForm({
                 <textarea
                   rows={2}
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.bullet}
                   value={bullet}
                   onChange={(e) => updateBullet(exp.id, bIdx, e.target.value)}
                   placeholder="Architected X that reduced Y by Z%..."
@@ -496,6 +540,7 @@ export function EducationForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.institution}
                 value={edu.institution}
                 onChange={(e) => updateItem(edu.id, { institution: e.target.value })}
                 placeholder="University of Michigan"
@@ -507,6 +552,7 @@ export function EducationForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={edu.degree}
                 onChange={(e) => updateItem(edu.id, { degree: e.target.value })}
                 placeholder="Bachelor of Science"
@@ -518,6 +564,7 @@ export function EducationForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={edu.field}
                 onChange={(e) => updateItem(edu.id, { field: e.target.value })}
                 placeholder="Computer Science"
@@ -529,6 +576,7 @@ export function EducationForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={edu.location}
                 onChange={(e) => updateItem(edu.id, { location: e.target.value })}
                 placeholder="Ann Arbor, MI"
@@ -541,6 +589,7 @@ export function EducationForm({
                 <input
                   type="text"
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.date}
                   value={edu.startDate}
                   onChange={(e) => updateItem(edu.id, { startDate: e.target.value })}
                   placeholder="2016"
@@ -552,6 +601,7 @@ export function EducationForm({
                 <input
                   type="text"
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.date}
                   value={edu.endDate}
                   onChange={(e) => updateItem(edu.id, { endDate: e.target.value })}
                   placeholder="2020"
@@ -563,6 +613,7 @@ export function EducationForm({
                 <input
                   type="text"
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.gpa}
                   value={edu.gpa}
                   onChange={(e) => updateItem(edu.id, { gpa: e.target.value })}
                   placeholder="3.85"
@@ -610,12 +661,13 @@ export function SkillsForm({
     if (!raw) return;
     const tokens = raw
       .split(",")
-      .map((t) => t.trim())
+      .map((t) => t.trim().slice(0, RESUME_FIELD_LIMITS.skillItem))
       .filter(Boolean);
     const group = groups.find((g) => g.id === groupId);
     if (!group) return;
     const merged = [...group.items];
     for (const token of tokens) {
+      if (merged.length >= 50) break;
       if (!merged.some((x) => x.toLowerCase() === token.toLowerCase())) {
         merged.push(token);
       }
@@ -647,6 +699,7 @@ export function SkillsForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.skillCategory}
                 value={group.category}
                 onChange={(e) => updateGroup(group.id, { category: e.target.value })}
                 placeholder="e.g., Languages, Frameworks, Tools"
@@ -796,6 +849,7 @@ export function ProjectsForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={proj.name}
                 onChange={(e) => updateItem(proj.id, { name: e.target.value })}
                 placeholder="MetricLens CLI"
@@ -807,6 +861,7 @@ export function ProjectsForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                 value={proj.role}
                 onChange={(e) => updateItem(proj.id, { role: e.target.value })}
                 placeholder="Creator & Maintainer"
@@ -818,6 +873,7 @@ export function ProjectsForm({
               <input
                 type="text"
                 disabled={disabled}
+                maxLength={RESUME_FIELD_LIMITS.url}
                 value={proj.url}
                 onChange={(e) => updateItem(proj.id, { url: e.target.value })}
                 placeholder="github.com/username/project"
@@ -834,8 +890,9 @@ export function ProjectsForm({
                   updateItem(proj.id, {
                     technologies: e.target.value
                       .split(",")
-                      .map((t) => t.trim())
-                      .filter(Boolean),
+                      .map((t) => t.trim().slice(0, RESUME_FIELD_LIMITS.skillItem))
+                      .filter(Boolean)
+                      .slice(0, 30),
                   })
                 }
                 placeholder="TypeScript, PostgreSQL, Next.js"
@@ -870,6 +927,7 @@ export function ProjectsForm({
                 <textarea
                   rows={2}
                   disabled={disabled}
+                  maxLength={RESUME_FIELD_LIMITS.bullet}
                   value={b}
                   onChange={(e) => updateBullet(proj.id, bIdx, e.target.value)}
                   placeholder="Shipped an open-source tool adopted by 180+ CI pipelines..."

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { calculateAtsScore } from "@/lib/ats/scorer";
 import {
-  useMockWorkspace,
+  useWorkspace,
   type EntitlementBlockReason,
-} from "@/lib/store/mock-workspace";
+} from "@/lib/store/workspace";
 import type { ResumeRecord } from "@/lib/types/resume";
 import {
   AlertTriangleIcon,
@@ -45,7 +45,7 @@ export function DashboardClient() {
     isResumeReadOnly,
     duplicateResume,
     deleteResume,
-  } = useMockWorkspace();
+  } = useWorkspace();
 
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -88,11 +88,12 @@ export function DashboardClient() {
     setDuplicateTarget(resume);
   };
 
-  const handleDuplicateConfirm = (keepTargetJob: boolean) => {
+  const handleDuplicateConfirm = async (keepTargetJob: boolean) => {
     if (!duplicateTarget) return;
     setStorageError(null);
-    const res = duplicateResume(duplicateTarget.id, { keepTargetJob });
+    const targetId = duplicateTarget.id;
     setDuplicateTarget(null);
+    const res = await duplicateResume(targetId, { keepTargetJob });
     if (!res.ok) {
       if (res.reason === "storage_error") {
         setStorageError(res.error);
@@ -104,11 +105,12 @@ export function DashboardClient() {
     router.push(`/resumes/${res.resume.id}`);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
     setStorageError(null);
-    const res = deleteResume(deleteTarget.id);
+    const targetId = deleteTarget.id;
     setDeleteTarget(null);
+    const res = await deleteResume(targetId);
     if (!res.ok) {
       setStorageError(res.error);
     }

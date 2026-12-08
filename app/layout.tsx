@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE, APP_URL } from "@/lib/config/app";
-import { MockWorkspaceProvider } from "@/lib/store/mock-workspace";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -51,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#F5F5F2] text-[#0E0E0E] font-sans selection:bg-[#0E0E0E] selection:text-[#F5F5F2]">
-        <MockWorkspaceProvider>{children}</MockWorkspaceProvider>
+        {children}
       </body>
     </html>
   );
