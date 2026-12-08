@@ -1,3 +1,4 @@
+import { stripMarkdownLinks } from "@/lib/templates/links";
 import { FONT_SIZE_PT, MARGIN_PT, type ThemeConfig } from "@/lib/templates/tokens";
 import type {
   AtsChecklistItem,
@@ -54,7 +55,7 @@ function collectVisibleResumeText(
     }
   }
 
-  return parts.filter(Boolean).join(" ");
+  return stripMarkdownLinks(parts.filter(Boolean).join(" "));
 }
 
 export function calculateAtsScore(
@@ -90,14 +91,16 @@ export function calculateAtsScore(
   if (visibleIds.has("experience")) {
     for (const exp of content.experience) {
       for (const b of exp.bullets) {
-        if (b.trim().length > 0) bullets.push(b.trim());
+        const clean = stripMarkdownLinks(b.trim());
+        if (clean.length > 0) bullets.push(clean);
       }
     }
   }
   if (visibleIds.has("projects")) {
     for (const proj of content.projects) {
       for (const b of proj.bullets) {
-        if (b.trim().length > 0) bullets.push(b.trim());
+        const clean = stripMarkdownLinks(b.trim());
+        if (clean.length > 0) bullets.push(clean);
       }
     }
   }

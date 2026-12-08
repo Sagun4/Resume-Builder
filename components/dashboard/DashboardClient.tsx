@@ -300,6 +300,7 @@ export function DashboardClient() {
                       sectionConfig={resume.sectionConfig}
                       content={resume.content}
                       maxScale={0.45}
+                      interactiveLinks={false}
                     />
                   </div>
                 </Link>

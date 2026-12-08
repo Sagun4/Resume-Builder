@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { parseInlineLinks, parseSingleFieldLink } from "@/lib/templates/links";
 import {
   FONT_SIZE_PT,
   MARGIN_PT,
@@ -19,6 +20,7 @@ export interface ResumePreviewSheetProps {
   content: ResumeContent;
   showPageBoundary?: boolean;
   unit?: "px" | "pt";
+  interactiveLinks?: boolean;
 }
 
 export function ResumePreviewSheet({
@@ -28,6 +30,7 @@ export function ResumePreviewSheet({
   content,
   showPageBoundary = false,
   unit = "px",
+  interactiveLinks = true,
 }: ResumePreviewSheetProps) {
   const page = PAGE_DIMENSIONS[themeConfig.pageSize];
   const baseFontPt = FONT_SIZE_PT[themeConfig.fontSize];
@@ -59,13 +62,92 @@ export function ResumePreviewSheet({
   const itemGap = isCompact ? 7 : 11;
   const lineHeight = isCompact ? 1.35 : 1.46;
 
-  const contactItems = [
-    content.contact.email,
-    content.contact.phone,
-    content.contact.location,
-    content.contact.linkedin,
-    content.contact.website,
-  ].filter((item) => item.trim().length > 0);
+  type ContactItemSpec = {
+    key: string;
+    label: string;
+    href: string | null;
+  };
+
+  const contactItems: ContactItemSpec[] = [];
+  if (content.contact.email.trim()) {
+    const parsed = parseSingleFieldLink(content.contact.email, "email");
+    contactItems.push({ key: "email", label: parsed.label, href: parsed.href });
+  }
+  if (content.contact.phone.trim()) {
+    contactItems.push({
+      key: "phone",
+      label: content.contact.phone.trim(),
+      href: null,
+    });
+  }
+  if (content.contact.location.trim()) {
+    contactItems.push({
+      key: "location",
+      label: content.contact.location.trim(),
+      href: null,
+    });
+  }
+  if (content.contact.linkedin.trim()) {
+    const parsed = parseSingleFieldLink(content.contact.linkedin, "url");
+    contactItems.push({
+      key: "linkedin",
+      label: parsed.label,
+      href: parsed.href,
+    });
+  }
+  if (content.contact.website.trim()) {
+    const parsed = parseSingleFieldLink(content.contact.website, "url");
+    contactItems.push({
+      key: "website",
+      label: parsed.label,
+      href: parsed.href,
+    });
+  }
+
+  const renderSafeLink = (
+    label: string,
+    href: string | null,
+    key: string
+  ): ReactNode => {
+    if (!interactiveLinks || !href) {
+      return <span key={key}>{label}</span>;
+    }
+    const isMailto = href.startsWith("mailto:");
+    return (
+      <a
+        key={key}
+        href={href}
+        target={isMailto ? undefined : "_blank"}
+        rel={isMailto ? undefined : "noopener noreferrer"}
+        className="underline decoration-[#9CA3AF] underline-offset-[2px] transition-colors hover:text-[#0E0E0E] hover:decoration-[#0E0E0E]"
+      >
+        {label}
+      </a>
+    );
+  };
+
+  const renderContactLine = (
+    items: ContactItemSpec[],
+    separator: string
+  ): ReactNode =>
+    items.map((item, idx) => (
+      <Fragment key={item.key}>
+        {idx > 0 ? separator : null}
+        {renderSafeLink(item.label, item.href, `link-${item.key}`)}
+      </Fragment>
+    ));
+
+  const renderInlineText = (text: string): ReactNode => {
+    const segments = parseInlineLinks(text);
+    if (segments.length === 0) return text;
+    return segments.map((seg, idx) =>
+      seg.type === "link" ? (
+        renderSafeLink(seg.label, seg.href, `inl-${idx}`)
+      ) : (
+        <Fragment key={`txt-${idx}`}>{seg.text}</Fragment>
+      )
+    );
+  };
 
   const renderSectionTitle = (label: string) => {
     if (isModern) {
@@ -134,7 +216,7 @@ export function ResumePreviewSheet({
                 color: "#1F2937",
               }}
             >
-              {content.summary}
+              {renderInlineText(content.summary)}
             </p>
           </section>
         );
@@ -266,7 +348,7 @@ export function ResumePreviewSheet({
                             style={{ marginTop: idx > 0 ? u(4) : undefined }}
                           >
                             {isModern ? "— " : ""}
-                            {bullet}
+                            {renderInlineText(bullet)}
                           </li>
                         ))}
                       </ul>
@@ -330,24 +412,34 @@ export function ResumePreviewSheet({
                         </span>
                       )}
                     </div>
-                    {(!isCompact || edu.gpa || edu.location) && (
-                      <div
-                        style={{
-                          fontSize: u(bodySize - 0.2),
-                          color: "#374151",
-                          gap: u(12),
-                        }}
-                        className="flex items-baseline justify-between"
-                      >
-                        <span>
-                          {!isCompact ? degreeText : edu.location}
-                          {edu.gpa ? `${!isCompact && degreeText ? " · " : ""}GPA ${edu.gpa}` : ""}
-                        </span>
-                        {!isCompact && edu.location && (
-                          <span style={{ color: "#6B7280" }}>{edu.location}</span>
-                        )}
-                      </div>
-                    )}
+                    {(!isCompact || edu.gpa.trim() || edu.location.trim()) && (() => {
+                      const leftEduDetail = !isCompact
+                        ? degreeText
+                        : edu.location.trim();
+                      const gpaText = edu.gpa.trim()
+                        ? `${leftEduDetail ? " · " : ""}GPA ${edu.gpa.trim()}`
+                        : "";
+                      return (
+                        <div
+                          style={{
+                            fontSize: u(bodySize - 0.2),
+                            color: "#374151",
+                            gap: u(12),
+                          }}
+                          className="flex items-baseline justify-between"
+                        >
+                          <span>
+                            {leftEduDetail}
+                            {gpaText}
+                          </span>
+                          {!isCompact && edu.location.trim() && (
+                            <span style={{ color: "#6B7280" }}>
+                              {edu.location}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
@@ -435,14 +527,24 @@ export function ResumePreviewSheet({
                           </span>
                         ) : null}
                       </p>
-                      {proj.url.trim() && (
-                        <span
-                          style={{ fontSize: u(bodySize - 0.8), color: "#4B5563" }}
-                          className="shrink-0"
-                        >
-                          {proj.url}
-                        </span>
-                      )}
+                      {proj.url.trim() && (() => {
+                        const parsedProjLink = parseSingleFieldLink(
+                          proj.url,
+                          "url"
+                        );
+                        return (
+                          <span
+                            style={{ fontSize: u(bodySize - 0.8), color: "#4B5563" }}
+                            className="shrink-0"
+                          >
+                            {renderSafeLink(
+                              parsedProjLink.label,
+                              parsedProjLink.href,
+                              `proj-url-${proj.id}`
+                            )}
+                          </span>
+                        );
+                      })()}
                     </div>
                     {cleanBullets.length > 0 && (
                       <ul
@@ -461,7 +563,7 @@ export function ResumePreviewSheet({
                             style={{ marginTop: idx > 0 ? u(4) : undefined }}
                           >
                             {isModern ? "— " : ""}
-                            {b}
+                            {renderInlineText(b)}
                           </li>
                         ))}
                       </ul>
@@ -526,7 +628,7 @@ export function ResumePreviewSheet({
                 marginTop: u(5),
               }}
             >
-              {contactItems.join("  •  ")}
+              {renderContactLine(contactItems, "  •  ")}
             </p>
           )}
         </header>
@@ -573,9 +675,9 @@ export function ResumePreviewSheet({
               }}
               className="text-right"
             >
-              <p>{contactItems.slice(0, 2).join("  ·  ")}</p>
+              <p>{renderContactLine(contactItems.slice(0, 2), "  ·  ")}</p>
               {contactItems.length > 2 && (
-                <p>{contactItems.slice(2).join("  ·  ")}</p>
+                <p>{renderContactLine(contactItems.slice(2), "  ·  ")}</p>
               )}
             </div>
           )}
@@ -619,7 +721,7 @@ export function ResumePreviewSheet({
                 marginTop: u(5),
               }}
             >
-              {contactItems.join("  ·  ")}
+              {renderContactLine(contactItems, "  ·  ")}
             </p>
           )}
         </header>

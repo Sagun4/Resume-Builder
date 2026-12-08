@@ -13,6 +13,7 @@ interface ScaledPreviewContainerProps {
   showPageBoundary?: boolean;
   zoomOverride?: number | null;
   maxScale?: number;
+  interactiveLinks?: boolean;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function ScaledPreviewContainer({
   showPageBoundary = false,
   zoomOverride = null,
   maxScale = 1.15,
+  interactiveLinks = true,
   className = "",
 }: ScaledPreviewContainerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ export function ScaledPreviewContainer({
             sectionConfig={sectionConfig}
             content={content}
             showPageBoundary={showPageBoundary}
+            interactiveLinks={interactiveLinks}
           />
         </div>
       </div>

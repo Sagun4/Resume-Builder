@@ -120,9 +120,13 @@ export function ContactForm({
           maxLength={RESUME_FIELD_LIMITS.url}
           value={value.website}
           onChange={(e) => update("website", e.target.value)}
-          placeholder="elenavance.dev"
+          placeholder="elenavance.dev or [Portfolio](https://elenavance.dev)"
           className={INPUT_CLASS}
         />
+        <p className="mt-1.5 font-mono text-[9.5px] text-[#666660]">
+          Email, LinkedIn, and Website render as clickable links in preview &amp; PDF.
+          Use <span className="text-[#0E0E0E]">[Label](https://...)</span> for custom link text.
+        </p>
       </div>
     </div>
   );
@@ -876,7 +880,7 @@ export function ProjectsForm({
                 maxLength={RESUME_FIELD_LIMITS.url}
                 value={proj.url}
                 onChange={(e) => updateItem(proj.id, { url: e.target.value })}
-                placeholder="github.com/username/project"
+                placeholder="github.com/user/repo or [Demo](https://...)"
                 className={INPUT_CLASS}
               />
             </div>

@@ -444,7 +444,7 @@ function ResumeEditorLoaded({
     zoomMode === "fit" ? null : zoomMode === "75" ? 0.75 : 1.0;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col lg:h-[calc(100dvh-90px)] lg:overflow-hidden print:h-auto print:overflow-visible">
       {/* Top Editor Toolbar */}
       <EditorToolbar
         title={draft.title}
@@ -564,10 +564,10 @@ function ResumeEditorLoaded({
       </div>
 
       {/* MAIN SPLIT-SCREEN WORKSPACE */}
-      <div className="no-print mx-auto flex w-full max-w-[1600px] flex-1 lg:h-[calc(100vh-146px)] lg:overflow-hidden">
+      <div className="no-print mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 lg:overflow-hidden">
         {/* LEFT PANE: Structured 6-Section Editor */}
         <div
-          className={`w-full overflow-y-auto border-r border-[#0E0E0E]/12 bg-[#F5F5F2] p-4 sm:p-5 lg:block lg:w-[460px] lg:shrink-0 xl:w-[510px] ${
+          className={`w-full overflow-y-auto border-r border-[#0E0E0E]/12 bg-[#F5F5F2] p-4 sm:p-5 lg:block lg:h-full lg:w-[460px] lg:shrink-0 xl:w-[510px] ${
             mobileTab === "edit" ? "block" : "hidden"
           }`}
         >
@@ -761,12 +761,12 @@ function ResumeEditorLoaded({
 
         {/* CENTER/RIGHT PANE: Live Scaled Paper Preview */}
         <div
-          className={`flex-1 flex-col overflow-y-auto bg-[#EAEAE6] lg:flex ${
+          className={`min-h-0 flex-1 flex-col overflow-hidden bg-[#EAEAE6] lg:flex lg:h-full ${
             mobileTab === "preview" ? "flex" : "hidden"
           }`}
         >
           {/* Preview Sub-toolbar */}
-          <div className="flex items-center justify-between border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-5 py-2.5">
+          <div className="flex shrink-0 items-center justify-between border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-5 py-2.5">
             <span className="font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
               LIVE PREVIEW &bull; {draft.templateId} &bull;{" "}
               {draft.themeConfig.pageSize === "LETTER" ? "US LETTER" : "A4"}
@@ -789,7 +789,7 @@ function ResumeEditorLoaded({
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto p-5 sm:p-8">
+          <div className="min-h-0 flex-1 overflow-auto p-5 sm:p-8">
             <ScaledPreviewContainer
               templateId={draft.templateId}
               themeConfig={draft.themeConfig}
@@ -804,7 +804,7 @@ function ResumeEditorLoaded({
 
         {/* FAR-RIGHT PANE: Live ATS Score & JD Matcher Inspector */}
         <aside
-          className={`w-full border-l border-[#0E0E0E]/15 bg-[#FDFDFB] lg:w-[340px] lg:shrink-0 xl:w-[370px] ${
+          className={`w-full border-l border-[#0E0E0E]/15 bg-[#FDFDFB] lg:h-full lg:w-[340px] lg:shrink-0 lg:overflow-hidden xl:w-[370px] ${
             mobileTab === "ats"
               ? "block"
               : atsOpenDesktop
