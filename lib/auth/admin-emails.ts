@@ -4,8 +4,8 @@ export function getConfiguredAdminEmails(): Set<string> {
   const raw = process.env.ADMIN_EMAILS ?? "";
   return new Set(
     raw
-      .split(",")
-      .map((entry) => entry.trim().toLowerCase())
+      .split(/[,;\r\n]+/)
+      .map((entry) => entry.trim().replace(/^["']+|["']+$/g, "").trim().toLowerCase())
       .filter(Boolean)
   );
 }
