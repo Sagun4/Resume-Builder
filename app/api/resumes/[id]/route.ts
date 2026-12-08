@@ -5,7 +5,7 @@ import { calculateAtsScore } from "@/lib/ats/scorer";
 import { db, ensureUserProfile } from "@/lib/db";
 import { mapResumeRowToRecord } from "@/lib/db/mappers";
 import { resumes, userProfiles } from "@/lib/db/schema";
-import { updateResumeSchema } from "@/lib/validation/resume";
+import { formatZodError, updateResumeSchema } from "@/lib/validation/resume";
 
 const uuidSchema = z.string().uuid();
 const txidSql = sql<string>`pg_current_xact_id()::text`;
@@ -61,7 +61,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const parsed = updateResumeSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid update payload", details: parsed.error.flatten() },
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
       { status: 400 }
     );
   }

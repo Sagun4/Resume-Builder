@@ -92,7 +92,7 @@ export function ResumeEditorWorkspace({ resumeId }: ResumeEditorWorkspaceProps) 
       liveResume={storedResume}
       readOnly={isResumeReadOnly(storedResume.id)}
       userPlan={user.plan}
-      onPersist={(patch) => updateResume(storedResume.id, patch)}
+      onPersist={(patch, options) => updateResume(storedResume.id, patch, options)}
       checkPrintDialogQuota={checkPrintDialogQuota}
       consumePrintDialogQuota={(templateId) =>
         consumePrintDialogQuota(templateId, storedResume.id)
@@ -120,7 +120,8 @@ function ResumeEditorLoaded({
       sectionConfig: ResumeRecord["sectionConfig"];
       content: ResumeRecord["content"];
       targetJob: ResumeRecord["targetJob"];
-    }>
+    }>,
+    options?: { keepalive?: boolean }
   ) => Promise<PersistResult>;
   checkPrintDialogQuota: (
     templateId: ResumeRecord["templateId"]
@@ -157,19 +158,30 @@ function ResumeEditorLoaded({
   } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
-  const pendingDraftRef = useRef<ResumeRecord | null>(null);
+  const draftVersionRef = useRef(0);
+  const savedVersionRef = useRef(0);
+  const inFlightRef = useRef(false);
+  const latestDraftRef = useRef<{ version: number; snapshot: ResumeRecord }>({
+    version: 0,
+    snapshot: liveResume,
+  });
   const onPersistRef = useRef(onPersist);
 
   useEffect(() => {
     onPersistRef.current = onPersist;
   }, [onPersist]);
 
-  // Apply external Neon Realtime updates from other tabs when no local edit is pending
+  // Apply external Neon Realtime updates only when no local edit or save is in flight
   useEffect(() => {
     if (
-      pendingDraftRef.current === null &&
+      !inFlightRef.current &&
+      latestDraftRef.current.version === savedVersionRef.current &&
       liveResume.updatedAt !== draft.updatedAt
     ) {
+      latestDraftRef.current = {
+        version: savedVersionRef.current,
+        snapshot: liveResume,
+      };
       setDraft(liveResume);
     }
   }, [liveResume, draft.updatedAt]);
@@ -181,42 +193,77 @@ function ResumeEditorLoaded({
     }, 3200);
   };
 
-  const persistSnapshot = (snapshot: ResumeRecord): Promise<PersistResult> =>
-    onPersistRef.current({
-      title: snapshot.title,
-      templateId: snapshot.templateId,
-      themeConfig: snapshot.themeConfig,
-      sectionConfig: snapshot.sectionConfig,
-      content: snapshot.content,
-      targetJob: snapshot.targetJob,
-    });
+  const persistSnapshot = (
+    snapshot: ResumeRecord,
+    options?: { keepalive?: boolean }
+  ): Promise<PersistResult> =>
+    onPersistRef.current(
+      {
+        title: snapshot.title,
+        templateId: snapshot.templateId,
+        themeConfig: snapshot.themeConfig,
+        sectionConfig: snapshot.sectionConfig,
+        content: snapshot.content,
+        targetJob: snapshot.targetJob,
+      },
+      options
+    );
+
+  // Single-flight serialized save queue: prevents out-of-order overwrites and premature "saved" status
+  const drainSaveQueue = async (notifyOnSuccess = false) => {
+    if (inFlightRef.current) return;
+    if (latestDraftRef.current.version <= savedVersionRef.current) {
+      setSaveStatus("saved");
+      return;
+    }
+
+    inFlightRef.current = true;
+    try {
+      while (latestDraftRef.current.version > savedVersionRef.current) {
+        const target = latestDraftRef.current;
+        setSaveStatus("saving");
+        const result = await persistSnapshot(target.snapshot);
+        if (!result.ok) {
+          setSaveError(result.error);
+          setSaveStatus("error");
+          return;
+        }
+        savedVersionRef.current = Math.max(savedVersionRef.current, target.version);
+      }
+
+      setSaveError(null);
+      setSaveStatus("saved");
+      if (notifyOnSuccess) {
+        showToast("Changes saved to Neon Postgres.");
+      }
+    } finally {
+      inFlightRef.current = false;
+      // If another edit arrived right before exiting, drain once more
+      if (
+        latestDraftRef.current.version > savedVersionRef.current &&
+        saveTimerRef.current === null
+      ) {
+        void drainSaveQueue(false);
+      }
+    }
+  };
 
   // Debounced auto-save (~850ms per plan.md Section 1.3)
   const mutateDraft = (updater: (prev: ResumeRecord) => ResumeRecord) => {
     if (readOnly) return;
     setDraft((prev) => {
       const next = updater(prev);
-      pendingDraftRef.current = next;
+      const nextVersion = draftVersionRef.current + 1;
+      draftVersionRef.current = nextVersion;
+      latestDraftRef.current = { version: nextVersion, snapshot: next };
       setSaveStatus("saving");
+
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
       }
       saveTimerRef.current = window.setTimeout(() => {
         saveTimerRef.current = null;
-        const pending = pendingDraftRef.current;
-        if (!pending) return;
-        void persistSnapshot(pending).then((result) => {
-          if (result.ok) {
-            if (pendingDraftRef.current === pending) {
-              pendingDraftRef.current = null;
-            }
-            setSaveError(null);
-            setSaveStatus("saved");
-          } else {
-            setSaveError(result.error);
-            setSaveStatus("error");
-          }
-        });
+        void drainSaveQueue(false);
       }, 850);
       return next;
     });
@@ -228,40 +275,42 @@ function ResumeEditorLoaded({
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
     }
-    const target = pendingDraftRef.current ?? draft;
-    setSaveStatus("saving");
-    const result = await persistSnapshot(target);
-    if (result.ok) {
-      if (pendingDraftRef.current === target) {
-        pendingDraftRef.current = null;
-      }
-      setSaveError(null);
-      setSaveStatus("saved");
-      showToast("Changes saved to Neon Postgres.");
-    } else {
-      pendingDraftRef.current = target;
-      setSaveError(result.error);
-      setSaveStatus("error");
+    if (latestDraftRef.current.version <= savedVersionRef.current) {
+      const nextVersion = draftVersionRef.current + 1;
+      draftVersionRef.current = nextVersion;
+      latestDraftRef.current = { version: nextVersion, snapshot: draft };
     }
+    await drainSaveQueue(true);
   };
 
   useEffect(() => {
-    const flushPendingDraft = () => {
-      if (pendingDraftRef.current !== null) {
-        const pending = pendingDraftRef.current;
-        pendingDraftRef.current = null;
-        void persistSnapshot(pending);
-      }
+    const flushOnLeave = () => {
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
+      if (latestDraftRef.current.version > savedVersionRef.current) {
+        const target = latestDraftRef.current;
+        savedVersionRef.current = target.version;
+        void persistSnapshot(target.snapshot, { keepalive: true });
+      }
     };
 
-    window.addEventListener("pagehide", flushPendingDraft);
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (
+        inFlightRef.current ||
+        latestDraftRef.current.version > savedVersionRef.current
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("pagehide", flushOnLeave);
+    window.addEventListener("beforeunload", handleBeforeUnload);
     return () => {
-      window.removeEventListener("pagehide", flushPendingDraft);
-      flushPendingDraft();
+      window.removeEventListener("pagehide", flushOnLeave);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      flushOnLeave();
     };
   }, []);
 

@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import { authClient } from "@/lib/auth/client";
 import { PRICING } from "@/lib/config/app";
 import {
   computeUsageCounters,
+  getCurrentUtcMonth,
   mapResumeRowToRecord,
   mapUserProfileRow,
 } from "@/lib/db/mappers";
@@ -26,7 +28,6 @@ import type {
 import type { TemplateId, ThemeConfig } from "@/lib/templates/tokens";
 import type {
   AtsResult,
-  PlanTier,
   ResumeContent,
   ResumeRecord,
   SectionConfigItem,
@@ -45,6 +46,8 @@ export type EntitlementBlockReason =
 export type PersistResult = { ok: true } | { ok: false; error: string };
 
 export type RealtimeSyncStatus = "live" | "connecting" | "stale" | "error";
+
+const KEEPALIVE_MAX_BYTES = 56 * 1024;
 
 export interface WorkspaceBootstrapProps {
   monthUtc: string;
@@ -97,7 +100,8 @@ export interface WorkspaceContextValue {
       sectionConfig: SectionConfigItem[];
       content: ResumeContent;
       targetJob: TargetJob;
-    }>
+    }>,
+    options?: { keepalive?: boolean }
   ) => Promise<PersistResult>;
   generateAiBullets: (input: {
     role: string;
@@ -134,9 +138,9 @@ export interface WorkspaceContextValue {
     templateId: TemplateId,
     resumeId?: string
   ) => Promise<
-    { ok: true } | { ok: false; reason: "pro_template" | "print_quota" | "error"; error?: string }
+    | { ok: true }
+    | { ok: false; reason: "pro_template" | "print_quota" | "error"; error?: string }
   >;
-  setPlan: (plan: PlanTier) => Promise<PersistResult>;
   updateUserProfile: (patch: { fullName: string }) => Promise<PersistResult>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<PersistResult>;
@@ -168,12 +172,33 @@ export function WorkspaceProvider({
   // Keep initial sealed queries stable across Next.js server re-renders; renewals go through refreshQuery
   const [sealedProfile] = useState(bootstrap.sealedProfile);
   const [sealedResumes] = useState(bootstrap.sealedResumes);
-  const [sealedUsage] = useState(bootstrap.sealedUsageEvents);
+
+  // Track current UTC month so long-lived tabs roll over counters and Realtime usage queries cleanly
+  const [activeMonthUtc, setActiveMonthUtc] = useState(bootstrap.monthUtc);
+  const [usageSubState, setUsageSubState] = useState<{
+    monthUtc: string;
+    sealedQuery: SealedLiveQuery<UsageEventRow>;
+  }>(() => ({
+    monthUtc: bootstrap.monthUtc,
+    sealedQuery: bootstrap.sealedUsageEvents,
+  }));
+
+  // Server-confirmed fallback cache so mutations remain visible immediately if Realtime is unavailable
+  const [fallbackResumesById, setFallbackResumesById] = useState<
+    Record<string, ResumeRecord>
+  >({});
+  const [deletedResumeIds, setDeletedResumeIds] = useState<string[]>([]);
+  const [fallbackProfile, setFallbackProfile] = useState<{
+    profile: UserProfileMock;
+    updatedAtMs: number;
+  } | null>(null);
+
   const signedOutRef = useRef(false);
 
   const renewQuery = useCallback(
     async <TRow,>(
-      kind: "profile" | "resumes" | "usage"
+      kind: "profile" | "resumes" | "usage",
+      monthUtcOverride?: string
     ): Promise<SealedLiveQuery<TRow>> => {
       if (signedOutRef.current) {
         throw new Error("Signed out");
@@ -185,7 +210,9 @@ export function WorkspaceProvider({
         body: JSON.stringify({
           kind,
           userId,
-          ...(kind === "usage" ? { monthUtc: bootstrap.monthUtc } : {}),
+          ...(kind === "usage"
+            ? { monthUtc: monthUtcOverride ?? bootstrap.monthUtc }
+            : {}),
         }),
       });
 
@@ -204,6 +231,50 @@ export function WorkspaceProvider({
     [userId, bootstrap.monthUtc]
   );
 
+  // Detect UTC month boundary while workspace remains open
+  useEffect(() => {
+    const checkRollover = () => {
+      const current = getCurrentUtcMonth();
+      setActiveMonthUtc((prev) => (prev === current ? prev : current));
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkRollover();
+      }
+    };
+
+    const intervalId = window.setInterval(checkRollover, 60_000);
+    window.addEventListener("focus", checkRollover);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", checkRollover);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  // Re-seal the live usage query when activeMonthUtc advances past the subscribed month
+  useEffect(() => {
+    if (activeMonthUtc === usageSubState.monthUtc) return;
+    let cancelled = false;
+
+    void renewQuery<UsageEventRow>("usage", activeMonthUtc)
+      .then((sealedQuery) => {
+        if (!cancelled) {
+          setUsageSubState({ monthUtc: activeMonthUtc, sealedQuery });
+        }
+      })
+      .catch(() => {
+        // Retry naturally on next visibility/focus or mount
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMonthUtc, usageSubState.monthUtc, renewQuery]);
+
   const refreshProfile = useCallback(
     () => renewQuery<UserProfileRow>("profile"),
     [renewQuery]
@@ -212,9 +283,10 @@ export function WorkspaceProvider({
     () => renewQuery<ResumeRow>("resumes"),
     [renewQuery]
   );
+  // Always renew with the exact monthUtc sealed into usageSubState to keep fingerprints matching
   const refreshUsage = useCallback(
-    () => renewQuery<UsageEventRow>("usage"),
-    [renewQuery]
+    () => renewQuery<UsageEventRow>("usage", usageSubState.monthUtc),
+    [renewQuery, usageSubState.monthUtc]
   );
 
   const profileLive = useLiveQuery(sealedProfile, {
@@ -227,8 +299,11 @@ export function WorkspaceProvider({
     refreshQuery: refreshResumes,
   });
 
-  const usageLive = useLiveQuery(sealedUsage, {
-    initialData: bootstrap.initialUsageEvents,
+  const usageLive = useLiveQuery(usageSubState.sealedQuery, {
+    initialData:
+      usageSubState.monthUtc === bootstrap.monthUtc
+        ? bootstrap.initialUsageEvents
+        : undefined,
     refreshQuery: refreshUsage,
   });
 
@@ -246,28 +321,75 @@ export function WorkspaceProvider({
     usageLive.error?.message ??
     null;
 
-  const user = useMemo(
-    () =>
-      mapUserProfileRow((profileLive.data ?? bootstrap.initialProfiles)[0], {
-        fullName: sessionName || sessionEmail,
-        email: sessionEmail,
-      }),
-    [profileLive.data, bootstrap.initialProfiles, sessionName, sessionEmail]
-  );
+  const user = useMemo(() => {
+    const liveRow = (profileLive.data ?? bootstrap.initialProfiles)[0];
+    const mapped = mapUserProfileRow(liveRow, {
+      fullName: sessionName || sessionEmail,
+      email: sessionEmail,
+    });
+    if (!fallbackProfile) return mapped;
+    const liveUpdatedMs = liveRow?.updated_at
+      ? new Date(liveRow.updated_at).getTime()
+      : 0;
+    if (liveUpdatedMs >= fallbackProfile.updatedAtMs) {
+      return mapped;
+    }
+    return fallbackProfile.profile;
+  }, [
+    profileLive.data,
+    bootstrap.initialProfiles,
+    sessionName,
+    sessionEmail,
+    fallbackProfile,
+  ]);
 
-  const resumes = useMemo(
-    () => (resumesLive.data ?? bootstrap.initialResumes).map(mapResumeRowToRecord),
-    [resumesLive.data, bootstrap.initialResumes]
-  );
+  const resumes = useMemo(() => {
+    const deletedSet = new Set(deletedResumeIds);
+    const liveMapped = (resumesLive.data ?? bootstrap.initialResumes)
+      .filter((row) => !deletedSet.has(row.id))
+      .map(mapResumeRowToRecord);
 
-  const usage = useMemo(
-    () =>
-      computeUsageCounters(
-        usageLive.data ?? bootstrap.initialUsageEvents,
-        bootstrap.monthUtc
-      ),
-    [usageLive.data, bootstrap.initialUsageEvents, bootstrap.monthUtc]
-  );
+    const byId = new Map<string, ResumeRecord>();
+    for (const rec of liveMapped) {
+      byId.set(rec.id, rec);
+    }
+
+    for (const [id, fallback] of Object.entries(fallbackResumesById)) {
+      if (deletedSet.has(id)) continue;
+      const existing = byId.get(id);
+      if (
+        !existing ||
+        new Date(fallback.updatedAt).getTime() >
+          new Date(existing.updatedAt).getTime()
+      ) {
+        byId.set(id, fallback);
+      }
+    }
+
+    return [...byId.values()].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+  }, [
+    resumesLive.data,
+    bootstrap.initialResumes,
+    fallbackResumesById,
+    deletedResumeIds,
+  ]);
+
+  const usage = useMemo(() => {
+    const rows =
+      usageLive.data ??
+      (usageSubState.monthUtc === bootstrap.monthUtc
+        ? bootstrap.initialUsageEvents
+        : []);
+    return computeUsageCounters(rows, activeMonthUtc);
+  }, [
+    usageLive.data,
+    usageSubState.monthUtc,
+    bootstrap.monthUtc,
+    bootstrap.initialUsageEvents,
+    activeMonthUtc,
+  ]);
 
   const editableResumeId = useMemo(() => {
     if (user.plan === "pro" || resumes.length === 0) return null;
@@ -364,11 +486,21 @@ export function WorkspaceProvider({
           };
         }
 
+        const savedResume = payload.resume;
+        // Immediately merge server-confirmed row so navigation works even if Realtime is offline
+        setDeletedResumeIds((prev) => prev.filter((id) => id !== savedResume.id));
+        setFallbackResumesById((prev) => ({
+          ...prev,
+          [savedResume.id]: savedResume,
+        }));
+
         if (payload.txid) {
-          await resumesLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await resumesLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
-        return { ok: true, resume: payload.resume };
+        return { ok: true, resume: savedResume };
       } catch {
         return {
           ok: false,
@@ -420,11 +552,21 @@ export function WorkspaceProvider({
           };
         }
 
+        const clonedResume = payload.resume;
+        // Immediately merge server-confirmed duplicate so editor loads cleanly even without Realtime
+        setDeletedResumeIds((prev) => prev.filter((d) => d !== clonedResume.id));
+        setFallbackResumesById((prev) => ({
+          ...prev,
+          [clonedResume.id]: clonedResume,
+        }));
+
         if (payload.txid) {
-          await resumesLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await resumesLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
-        return { ok: true, resume: payload.resume };
+        return { ok: true, resume: clonedResume };
       } catch {
         return {
           ok: false,
@@ -460,8 +602,18 @@ export function WorkspaceProvider({
           };
         }
 
+        setDeletedResumeIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setFallbackResumesById((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+
         if (payload.txid) {
-          await resumesLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await resumesLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
         return { ok: true };
@@ -482,17 +634,24 @@ export function WorkspaceProvider({
         sectionConfig: SectionConfigItem[];
         content: ResumeContent;
         targetJob: TargetJob;
-      }>
+      }>,
+      options?: { keepalive?: boolean }
     ): Promise<PersistResult> => {
       try {
+        const body = JSON.stringify(patch);
+        const bodyBytes = new TextEncoder().encode(body).byteLength;
+        const useKeepalive =
+          options?.keepalive === true && bodyBytes <= KEEPALIVE_MAX_BYTES;
+
         const res = await fetch(`/api/resumes/${encodeURIComponent(id)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
-          keepalive: true,
+          body,
+          ...(useKeepalive ? { keepalive: true } : {}),
         });
 
         const payload = (await res.json().catch(() => ({}))) as {
+          resume?: ResumeRecord;
           txid?: string;
           error?: string;
         };
@@ -509,8 +668,18 @@ export function WorkspaceProvider({
           };
         }
 
-        if (payload.txid) {
-          await resumesLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+        if (payload.resume) {
+          const updatedResume = payload.resume;
+          setFallbackResumesById((prev) => ({
+            ...prev,
+            [updatedResume.id]: updatedResume,
+          }));
+        }
+
+        if (payload.txid && !useKeepalive) {
+          await resumesLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
         return { ok: true };
@@ -570,7 +739,7 @@ export function WorkspaceProvider({
         }
 
         if (payload.txid) {
-          await usageLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await usageLive.utils.awaitTxId(payload.txid, 3_000).catch(() => undefined);
         }
 
         return { ok: true, suggestions: payload.suggestions };
@@ -628,7 +797,7 @@ export function WorkspaceProvider({
         }
 
         if (payload.txid) {
-          await usageLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await usageLive.utils.awaitTxId(payload.txid, 3_000).catch(() => undefined);
         }
 
         return { ok: true, summary: payload.summary };
@@ -688,7 +857,7 @@ export function WorkspaceProvider({
         }
 
         if (payload.txid) {
-          await usageLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await usageLive.utils.awaitTxId(payload.txid, 3_000).catch(() => undefined);
         }
 
         return {
@@ -740,7 +909,9 @@ export function WorkspaceProvider({
         }
 
         if (payload.txid) {
-          await resumesLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await resumesLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
         return { ok: true, ats: payload.ats };
@@ -758,6 +929,12 @@ export function WorkspaceProvider({
       if (user.plan === "free" && templateId !== "standard") {
         return { ok: false, reason: "pro_template" };
       }
+      // Recheck live UTC month so crossing midnight UTC never falsely blocks before the server checks
+      const liveMonth = getCurrentUtcMonth();
+      if (liveMonth !== activeMonthUtc) {
+        setActiveMonthUtc(liveMonth);
+        return { ok: true };
+      }
       if (
         user.plan === "free" &&
         usage.printDialogOpensThisMonth >=
@@ -767,7 +944,7 @@ export function WorkspaceProvider({
       }
       return { ok: true };
     },
-    [user.plan, usage.printDialogOpensThisMonth]
+    [user.plan, activeMonthUtc, usage.printDialogOpensThisMonth]
   );
 
   const consumePrintDialogQuota = useCallback(
@@ -804,7 +981,7 @@ export function WorkspaceProvider({
         }
 
         if (payload.txid) {
-          await usageLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await usageLive.utils.awaitTxId(payload.txid, 3_000).catch(() => undefined);
         }
 
         return { ok: true };
@@ -819,36 +996,6 @@ export function WorkspaceProvider({
     [usageLive.utils]
   );
 
-  const setPlan = useCallback(
-    async (plan: PlanTier): Promise<PersistResult> => {
-      try {
-        const res = await fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plan }),
-        });
-
-        const payload = (await res.json().catch(() => ({}))) as {
-          txid?: string | null;
-          error?: string;
-        };
-
-        if (!res.ok) {
-          return { ok: false, error: payload.error ?? "Unable to update plan." };
-        }
-
-        if (payload.txid) {
-          await profileLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
-        }
-
-        return { ok: true };
-      } catch {
-        return { ok: false, error: "Network error while updating plan." };
-      }
-    },
-    [profileLive.utils]
-  );
-
   const updateUserProfile = useCallback(
     async (patch: { fullName: string }): Promise<PersistResult> => {
       try {
@@ -859,6 +1006,7 @@ export function WorkspaceProvider({
         });
 
         const payload = (await res.json().catch(() => ({}))) as {
+          profile?: UserProfileMock;
           txid?: string | null;
           error?: string;
         };
@@ -870,8 +1018,17 @@ export function WorkspaceProvider({
           };
         }
 
+        if (payload.profile) {
+          setFallbackProfile({
+            profile: payload.profile,
+            updatedAtMs: Date.now(),
+          });
+        }
+
         if (payload.txid) {
-          await profileLive.utils.awaitTxId(payload.txid, 8_000).catch(() => undefined);
+          await profileLive.utils
+            .awaitTxId(payload.txid, 3_000)
+            .catch(() => undefined);
         }
 
         return { ok: true };
@@ -930,7 +1087,6 @@ export function WorkspaceProvider({
       runAtsAudit,
       checkPrintDialogQuota,
       consumePrintDialogQuota,
-      setPlan,
       updateUserProfile,
       signOut,
       deleteAccount,
@@ -958,7 +1114,6 @@ export function WorkspaceProvider({
       runAtsAudit,
       checkPrintDialogQuota,
       consumePrintDialogQuota,
-      setPlan,
       updateUserProfile,
       signOut,
       deleteAccount,

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useWorkspace } from "@/lib/store/workspace";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import {
   CheckMarkIcon,
   CloseIcon,
@@ -160,15 +161,22 @@ export function AiBulletModal({
 
           {mode === "rewrite" ? (
             <div>
-              <label
-                htmlFor="ai-raw-notes"
-                className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase"
-              >
-                PASTE ROUGH NOTE OR WEAK BULLET
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="ai-raw-notes"
+                  className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase"
+                >
+                  PASTE ROUGH NOTE OR WEAK BULLET
+                </label>
+                <span className="font-mono text-[9px] tabular-nums text-[#666660]">
+                  {rawNotes.length.toLocaleString()} /{" "}
+                  {RESUME_FIELD_LIMITS.rawNotes.toLocaleString()}
+                </span>
+              </div>
               <textarea
                 id="ai-raw-notes"
                 rows={3}
+                maxLength={RESUME_FIELD_LIMITS.rawNotes}
                 value={rawNotes}
                 onChange={(e) => setRawNotes(e.target.value)}
                 placeholder='e.g., "Worked on rebuilding our billing checkout pages and made mobile loading much faster"'

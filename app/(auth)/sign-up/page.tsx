@@ -44,14 +44,6 @@ function SignUpFormInner() {
         return;
       }
 
-      if (wantsPro) {
-        await fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fullName: fullName.trim(), plan: "pro" }),
-        }).catch(() => undefined);
-      }
-
       // Full page load initializes Neon Realtime cleanly with the new session
       window.location.assign(ROUTES.dashboard);
     } catch (err) {

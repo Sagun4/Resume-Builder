@@ -1,22 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { PRICING } from "@/lib/config/app";
-import {
-  useWorkspace,
-  type EntitlementBlockReason,
-} from "@/lib/store/workspace";
-import {
-  ArrowRightIcon,
-  CheckMarkIcon,
-  CloseIcon,
-} from "@/components/landing/EditorialIcons";
+import type { EntitlementBlockReason } from "@/lib/store/workspace";
+import { CheckMarkIcon, CloseIcon } from "@/components/landing/EditorialIcons";
 
 interface UpgradeModalProps {
   open: boolean;
   reason: EntitlementBlockReason | null;
   onClose: () => void;
-  onUpgraded?: () => void;
 }
 
 const REASON_COPY: Record<
@@ -55,32 +46,10 @@ const REASON_COPY: Record<
   },
 };
 
-export function UpgradeModal({
-  open,
-  reason,
-  onClose,
-  onUpgraded,
-}: UpgradeModalProps) {
-  const { setPlan } = useWorkspace();
-  const [upgrading, setUpgrading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
+export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
   if (!open || !reason) return null;
 
   const copy = REASON_COPY[reason];
-
-  const handleUpgrade = async () => {
-    setErrorMessage(null);
-    setUpgrading(true);
-    const result = await setPlan("pro");
-    setUpgrading(false);
-    if (!result.ok) {
-      setErrorMessage(result.error);
-      return;
-    }
-    onUpgraded?.();
-    onClose();
-  };
 
   return (
     <div
@@ -117,15 +86,6 @@ export function UpgradeModal({
         <div className="p-6">
           <p className="text-[13.5px] leading-[1.65] text-[#454540]">{copy.detail}</p>
 
-          {errorMessage && (
-            <p
-              role="alert"
-              className="mt-4 border border-[#991b1b] bg-[#991b1b]/10 px-3.5 py-2 font-mono text-[10.5px] text-[#991b1b]"
-            >
-              {errorMessage}
-            </p>
-          )}
-
           <div className="mt-5 border border-[#0E0E0E]/15 bg-[#EFEFEB] p-4">
             <div className="flex items-baseline justify-between border-b border-[#0E0E0E]/12 pb-3">
               <span className="text-[13px] font-bold tracking-[0.14em] uppercase">
@@ -149,27 +109,18 @@ export function UpgradeModal({
             </ul>
           </div>
 
-          <p className="mt-4 font-mono text-[10px] tracking-[0.1em] text-[#666660] uppercase">
-            STORED ON YOUR ACCOUNT IN NEON POSTGRES &bull; INSTANT REALTIME ENTITLEMENT SYNC
+          <p className="mt-4 border-l-2 border-[#0E0E0E] bg-[#EFEFEB]/70 px-3 py-2 font-mono text-[10px] leading-relaxed tracking-[0.08em] text-[#454540] uppercase">
+            STRIPE BILLING CHECKOUT IS NOT ENABLED YET ON THIS DEPLOYMENT. PRO
+            UPGRADES REQUIRE A VERIFIED BILLING SUBSCRIPTION.
           </p>
 
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+          <div className="mt-5 flex justify-end">
             <button
               type="button"
-              disabled={upgrading}
-              onClick={handleUpgrade}
-              className="inline-flex flex-1 items-center justify-center gap-2 bg-[#0E0E0E] px-5 py-3 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
-            >
-              <span>{upgrading ? "ACTIVATING PRO..." : "ACTIVATE PRO PLAN"}</span>
-              <ArrowRightIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={upgrading}
               onClick={onClose}
-              className="border border-[#0E0E0E]/25 px-5 py-3 text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:border-[#0E0E0E]"
+              className="bg-[#0E0E0E] px-5 py-3 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
             >
-              NOT NOW
+              CLOSE
             </button>
           </div>
         </div>

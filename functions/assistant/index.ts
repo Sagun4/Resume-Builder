@@ -21,6 +21,7 @@ import {
   aiExtractKeywordsRequestSchema,
   aiSummaryRequestSchema,
   atsAuditRequestSchema,
+  formatZodError,
 } from "../../lib/validation/resume";
 
 const databaseUrl = (process.env.DATABASE_URL ?? "").replace(
@@ -79,7 +80,15 @@ async function verifyBearerToken(
   }
 }
 
-async function checkAiQuota(caller: VerifiedCaller, monthUtc: string) {
+/**
+ * Atomically reserves one AI quota slot inside a short per-user locked transaction
+ * BEFORE invoking Gemini so concurrent requests cannot race past the Free monthly cap.
+ */
+async function reserveAiQuota(
+  caller: VerifiedCaller,
+  monthUtc: string,
+  metadata: Record<string, unknown>
+) {
   await db
     .insert(userProfiles)
     .values({
@@ -91,37 +100,101 @@ async function checkAiQuota(caller: VerifiedCaller, monthUtc: string) {
     })
     .onConflictDoNothing({ target: userProfiles.user_id });
 
-  const [profile] = await db
-    .select({
-      plan: userProfiles.plan,
-    })
-    .from(userProfiles)
-    .where(eq(userProfiles.user_id, caller.userId));
+  return db.transaction(async (tx) => {
+    const [profile] = await tx
+      .select({ plan: userProfiles.plan })
+      .from(userProfiles)
+      .where(eq(userProfiles.user_id, caller.userId))
+      .for("update");
 
-  const plan = profile?.plan ?? "free";
+    const plan = profile?.plan ?? "free";
 
-  const [usageRow] = await db
-    .select({ used: count() })
-    .from(usageEvents)
-    .where(
-      and(
-        eq(usageEvents.user_id, caller.userId),
-        eq(usageEvents.month_utc, monthUtc),
-        eq(usageEvents.event_type, "ai_generate")
-      )
-    );
+    const [usageRow] = await tx
+      .select({ used: count() })
+      .from(usageEvents)
+      .where(
+        and(
+          eq(usageEvents.user_id, caller.userId),
+          eq(usageEvents.month_utc, monthUtc),
+          eq(usageEvents.event_type, "ai_generate")
+        )
+      );
 
-  const used = Number(usageRow?.used ?? 0);
-  if (plan !== "pro" && used >= PRICING.free.limits.aiUsesPerMonth) {
+    const used = Number(usageRow?.used ?? 0);
+    if (plan !== "pro" && used >= PRICING.free.limits.aiUsesPerMonth) {
+      return {
+        ok: false as const,
+        plan,
+        used,
+        limit: PRICING.free.limits.aiUsesPerMonth,
+      };
+    }
+
+    const [reserved] = await tx
+      .insert(usageEvents)
+      .values({
+        user_id: caller.userId,
+        event_type: "ai_generate",
+        month_utc: monthUtc,
+        metadata: {
+          ...metadata,
+          status: "reserved",
+        },
+      })
+      .returning({ id: usageEvents.id, txid: txidSql });
+
     return {
-      ok: false as const,
+      ok: true as const,
       plan,
-      used,
-      limit: PRICING.free.limits.aiUsesPerMonth,
+      used: used + 1,
+      reservationId: reserved.id,
+      txid: reserved.txid,
     };
-  }
+  });
+}
 
-  return { ok: true as const, plan, used };
+async function releaseAiQuota(userId: string, reservationId: string) {
+  try {
+    await db
+      .delete(usageEvents)
+      .where(
+        and(
+          eq(usageEvents.id, reservationId),
+          eq(usageEvents.user_id, userId)
+        )
+      );
+  } catch (err) {
+    console.error("[assistant] Failed to release reserved quota slot:", err);
+  }
+}
+
+async function finalizeAiQuota(
+  userId: string,
+  reservationId: string,
+  metadata: Record<string, unknown>,
+  fallbackTxid: string
+): Promise<string> {
+  try {
+    const [updated] = await db
+      .update(usageEvents)
+      .set({
+        metadata: {
+          ...metadata,
+          status: "completed",
+        },
+      })
+      .where(
+        and(
+          eq(usageEvents.id, reservationId),
+          eq(usageEvents.user_id, userId)
+        )
+      )
+      .returning({ txid: txidSql });
+    return updated?.txid ?? fallbackTxid;
+  } catch (err) {
+    console.error("[assistant] Failed to finalize quota metadata:", err);
+    return fallbackTxid;
+  }
 }
 
 const app = new Hono();
@@ -168,20 +241,32 @@ app.post("/ai/bullets", async (c) => {
   const parsed = aiBulletsRequestSchema.safeParse(body);
   if (!parsed.success) {
     return c.json(
-      { error: "Invalid request payload", details: parsed.error.flatten() },
-      400
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
+      { status: 400 }
     );
   }
 
   const monthUtc = getCurrentUtcMonth();
-  const quota = await checkAiQuota(caller, monthUtc);
-  if (!quota.ok) {
+  const model = getGeminiModel();
+  const baseMetadata = {
+    action: "bullets",
+    provider: "gemini",
+    model,
+    mode: parsed.data.mode,
+    role: parsed.data.role,
+  };
+
+  const reservation = await reserveAiQuota(caller, monthUtc, baseMetadata);
+  if (!reservation.ok) {
     return c.json(
       {
         error: "Monthly AI quota reached on Free plan",
         code: "ai_quota",
-        used: quota.used,
-        limit: quota.limit,
+        used: reservation.used,
+        limit: reservation.limit,
       },
       403
     );
@@ -197,6 +282,7 @@ app.post("/ai/bullets", async (c) => {
       mode: parsed.data.mode,
     });
   } catch (err) {
+    await releaseAiQuota(caller.userId, reservation.reservationId);
     console.error("[assistant /ai/bullets] Gemini error:", err);
     return c.json(
       {
@@ -209,28 +295,18 @@ app.post("/ai/bullets", async (c) => {
     );
   }
 
-  const model = getGeminiModel();
-  const [logged] = await db
-    .insert(usageEvents)
-    .values({
-      user_id: caller.userId,
-      event_type: "ai_generate",
-      month_utc: monthUtc,
-      metadata: {
-        action: "bullets",
-        provider: "gemini",
-        model,
-        mode: parsed.data.mode,
-        role: parsed.data.role,
-      },
-    })
-    .returning({ id: usageEvents.id, txid: txidSql });
+  const txid = await finalizeAiQuota(
+    caller.userId,
+    reservation.reservationId,
+    baseMetadata,
+    reservation.txid
+  );
 
   return c.json({
     suggestions,
     model,
-    txid: logged?.txid ?? null,
-    usageCount: quota.used + 1,
+    txid,
+    usageCount: reservation.used,
     monthUtc,
   });
 });
@@ -251,20 +327,31 @@ app.post("/ai/summary", async (c) => {
   const parsed = aiSummaryRequestSchema.safeParse(body);
   if (!parsed.success) {
     return c.json(
-      { error: "Invalid request payload", details: parsed.error.flatten() },
-      400
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
+      { status: 400 }
     );
   }
 
   const monthUtc = getCurrentUtcMonth();
-  const quota = await checkAiQuota(caller, monthUtc);
-  if (!quota.ok) {
+  const model = getGeminiModel();
+  const baseMetadata = {
+    action: "summary",
+    provider: "gemini",
+    model,
+    targetRole: parsed.data.targetRole ?? "",
+  };
+
+  const reservation = await reserveAiQuota(caller, monthUtc, baseMetadata);
+  if (!reservation.ok) {
     return c.json(
       {
         error: "Monthly AI quota reached on Free plan",
         code: "ai_quota",
-        used: quota.used,
-        limit: quota.limit,
+        used: reservation.used,
+        limit: reservation.limit,
       },
       403
     );
@@ -277,6 +364,7 @@ app.post("/ai/summary", async (c) => {
       parsed.data.targetRole
     );
   } catch (err) {
+    await releaseAiQuota(caller.userId, reservation.reservationId);
     console.error("[assistant /ai/summary] Gemini error:", err);
     return c.json(
       {
@@ -289,27 +377,18 @@ app.post("/ai/summary", async (c) => {
     );
   }
 
-  const model = getGeminiModel();
-  const [logged] = await db
-    .insert(usageEvents)
-    .values({
-      user_id: caller.userId,
-      event_type: "ai_generate",
-      month_utc: monthUtc,
-      metadata: {
-        action: "summary",
-        provider: "gemini",
-        model,
-        targetRole: parsed.data.targetRole ?? "",
-      },
-    })
-    .returning({ id: usageEvents.id, txid: txidSql });
+  const txid = await finalizeAiQuota(
+    caller.userId,
+    reservation.reservationId,
+    baseMetadata,
+    reservation.txid
+  );
 
   return c.json({
     summary,
     model,
-    txid: logged?.txid ?? null,
-    usageCount: quota.used + 1,
+    txid,
+    usageCount: reservation.used,
     monthUtc,
   });
 });
@@ -330,8 +409,11 @@ app.post("/ai/extract-keywords", async (c) => {
   const parsed = aiExtractKeywordsRequestSchema.safeParse(body);
   if (!parsed.success) {
     return c.json(
-      { error: "Invalid request payload", details: parsed.error.flatten() },
-      400
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
+      { status: 400 }
     );
   }
 
@@ -351,14 +433,22 @@ app.post("/ai/extract-keywords", async (c) => {
   }
 
   const monthUtc = getCurrentUtcMonth();
-  const quota = await checkAiQuota(caller, monthUtc);
-  if (!quota.ok) {
+  const model = getGeminiModel();
+  const baseMetadata = {
+    action: "extract_keywords",
+    provider: "gemini",
+    model,
+    jobTitle: parsed.data.jobTitle,
+  };
+
+  const reservation = await reserveAiQuota(caller, monthUtc, baseMetadata);
+  if (!reservation.ok) {
     return c.json(
       {
         error: "Monthly AI quota reached on Free plan",
         code: "ai_quota",
-        used: quota.used,
-        limit: quota.limit,
+        used: reservation.used,
+        limit: reservation.limit,
       },
       403
     );
@@ -371,6 +461,7 @@ app.post("/ai/extract-keywords", async (c) => {
       parsed.data.description
     );
   } catch (err) {
+    await releaseAiQuota(caller.userId, reservation.reservationId);
     console.error("[assistant /ai/extract-keywords] Gemini error:", err);
     return c.json(
       {
@@ -384,29 +475,19 @@ app.post("/ai/extract-keywords", async (c) => {
   }
 
   const extractedAt = new Date().toISOString();
-  const model = getGeminiModel();
-  const [logged] = await db
-    .insert(usageEvents)
-    .values({
-      user_id: caller.userId,
-      event_type: "ai_generate",
-      month_utc: monthUtc,
-      metadata: {
-        action: "extract_keywords",
-        provider: "gemini",
-        model,
-        jobTitle: parsed.data.jobTitle,
-        keywordCount: keywords.length,
-      },
-    })
-    .returning({ id: usageEvents.id, txid: txidSql });
+  const txid = await finalizeAiQuota(
+    caller.userId,
+    reservation.reservationId,
+    { ...baseMetadata, keywordCount: keywords.length },
+    reservation.txid
+  );
 
   return c.json({
     keywords,
     extractedAt,
     model,
-    txid: logged?.txid ?? null,
-    usageCount: quota.used + 1,
+    txid,
+    usageCount: reservation.used,
     monthUtc,
   });
 });
@@ -427,8 +508,11 @@ app.post("/ats/audit", async (c) => {
   const parsed = atsAuditRequestSchema.safeParse(body);
   if (!parsed.success) {
     return c.json(
-      { error: "Invalid request payload", details: parsed.error.flatten() },
-      400
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
+      { status: 400 }
     );
   }
 

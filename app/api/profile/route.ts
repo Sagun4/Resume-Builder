@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth/server";
 import { db, ensureUserProfile } from "@/lib/db";
 import { mapUserProfileRow } from "@/lib/db/mappers";
 import { userProfiles } from "@/lib/db/schema";
-import { updateProfileSchema } from "@/lib/validation/resume";
+import { formatZodError, updateProfileSchema } from "@/lib/validation/resume";
 
 const txidSql = sql<string>`pg_current_xact_id()::text`;
 
@@ -44,37 +44,42 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
+  // Explicitly reject attempts to self-assign subscription plans via profile update
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    ("plan" in body ||
+      "subscriptionStatus" in body ||
+      "subscription_status" in body)
+  ) {
+    return Response.json(
+      {
+        error:
+          "Subscription plan changes require a verified billing event and cannot be updated from profile settings.",
+      },
+      { status: 403 }
+    );
+  }
+
   const parsed = updateProfileSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid profile payload", details: parsed.error.flatten() },
+      {
+        error: formatZodError(parsed.error),
+        details: parsed.error.flatten(),
+      },
       { status: 400 }
     );
   }
 
   await ensureUserProfile(session.user);
 
-  const updates: Partial<typeof userProfiles.$inferInsert> = {
-    updated_at: new Date(),
-  };
-
-  if (parsed.data.fullName !== undefined) {
-    updates.full_name = parsed.data.fullName;
-  }
-
-  if (parsed.data.plan !== undefined) {
-    updates.plan = parsed.data.plan;
-    updates.subscription_status =
-      parsed.data.plan === "pro" ? "active" : "canceled";
-    updates.current_period_end =
-      parsed.data.plan === "pro"
-        ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        : null;
-  }
-
   const [updated] = await db
     .update(userProfiles)
-    .set(updates)
+    .set({
+      full_name: parsed.data.fullName,
+      updated_at: new Date(),
+    })
     .where(eq(userProfiles.user_id, session.user.id))
     .returning({
       user_id: userProfiles.user_id,

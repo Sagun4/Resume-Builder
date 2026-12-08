@@ -15,7 +15,6 @@ export function SettingsClient() {
     user,
     resumes,
     usage,
-    setPlan,
     updateUserProfile,
     signOut,
     deleteAccount,
@@ -28,7 +27,6 @@ export function SettingsClient() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(null);
   const [portalOpen, setPortalOpen] = useState(false);
-  const [cancelingPro, setCancelingPro] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
@@ -57,20 +55,6 @@ export function SettingsClient() {
     setEditedFullName(null);
     setProfileSaved(true);
     window.setTimeout(() => setProfileSaved(false), 2400);
-  };
-
-  const handleCancelPro = async () => {
-    setCancelingPro(true);
-    const result = await setPlan("free");
-    setCancelingPro(false);
-    setPortalOpen(false);
-    if (!result.ok) {
-      setStatusBanner(`Could not downgrade plan: ${result.error}`);
-      return;
-    }
-    setStatusBanner(
-      "Plan downgraded to Free in Neon Postgres. All existing resumes remain preserved."
-    );
   };
 
   const handleDeleteAccount = async () => {
@@ -349,26 +333,17 @@ export function SettingsClient() {
                 <p className="mt-1 text-[#52524E]">STORAGE: NEON POSTGRES</p>
               </div>
               <p className="text-[12.5px] leading-relaxed text-[#52524E]">
-                Downgrading to Free keeps all existing resumes preserved. Your most
-                recently updated resume remains editable while extra resumes switch to
-                read-only mode.
+                Subscription changes are managed through verified billing webhooks.
+                Downgrading to Free preserves all existing resumes, keeping your most
+                recently updated resume editable while extra resumes remain readable.
               </p>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  disabled={cancelingPro}
                   onClick={() => setPortalOpen(false)}
-                  className="border border-[#0E0E0E]/25 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase"
+                  className="bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase"
                 >
-                  KEEP PRO
-                </button>
-                <button
-                  type="button"
-                  disabled={cancelingPro}
-                  onClick={handleCancelPro}
-                  className="bg-[#991b1b] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase hover:bg-[#7f1d1d] disabled:opacity-55"
-                >
-                  {cancelingPro ? "DOWNGRADING..." : "DOWNGRADE TO FREE"}
+                  CLOSE
                 </button>
               </div>
             </div>
@@ -434,11 +409,6 @@ export function SettingsClient() {
         open={upgradeReason !== null}
         reason={upgradeReason}
         onClose={() => setUpgradeReason(null)}
-        onUpgraded={() =>
-          setStatusBanner(
-            "Pro plan activated in Neon Postgres — all features unlocked."
-          )
-        }
       />
     </main>
   );

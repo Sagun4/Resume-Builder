@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SAMPLE_JOB_DESCRIPTIONS } from "@/lib/ai/engine";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { AtsResult, SectionId, TargetJob } from "@/lib/types/resume";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import { CheckMarkIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
 
 interface AtsJdPanelProps {
@@ -280,6 +281,7 @@ export function AtsJdPanel({
                 <input
                   type="text"
                   disabled={readOnly}
+                  maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                   value={targetJob.jobTitle}
                   onChange={(e) =>
                     onChangeTargetJob({ ...targetJob, jobTitle: e.target.value })
@@ -295,6 +297,7 @@ export function AtsJdPanel({
                 <input
                   type="text"
                   disabled={readOnly}
+                  maxLength={RESUME_FIELD_LIMITS.roleOrCompany}
                   value={targetJob.company}
                   onChange={(e) =>
                     onChangeTargetJob({ ...targetJob, company: e.target.value })
@@ -306,19 +309,47 @@ export function AtsJdPanel({
             </div>
 
             <div>
-              <label className="block font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
-                Job Description
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="block font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
+                  Job Description
+                </label>
+                <span
+                  className={`font-mono text-[9px] tabular-nums ${
+                    targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                      ? "font-bold text-[#991b1b]"
+                      : "text-[#666660]"
+                  }`}
+                >
+                  {targetJob.description.length.toLocaleString()} /{" "}
+                  {RESUME_FIELD_LIMITS.jobDescription.toLocaleString()}
+                </span>
+              </div>
               <textarea
                 rows={5}
                 disabled={readOnly}
+                maxLength={RESUME_FIELD_LIMITS.jobDescription}
                 value={targetJob.description}
                 onChange={(e) =>
                   onChangeTargetJob({ ...targetJob, description: e.target.value })
                 }
                 placeholder="Paste the job posting here to extract high-signal keywords..."
-                className="mt-1 w-full border border-[#0E0E0E]/20 bg-white p-2.5 text-[12px] leading-relaxed outline-none focus:border-[#0E0E0E]"
+                className={`mt-1 w-full border bg-white p-2.5 text-[12px] leading-relaxed outline-none ${
+                  targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                    ? "border-[#991b1b] focus:border-[#991b1b]"
+                    : "border-[#0E0E0E]/20 focus:border-[#0E0E0E]"
+                }`}
               />
+              {targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription && (
+                <p role="alert" className="mt-1 font-mono text-[9.5px] text-[#991b1b]">
+                  Job description exceeds the{" "}
+                  {RESUME_FIELD_LIMITS.jobDescription.toLocaleString()}-character limit.
+                  Shorten it by{" "}
+                  {(
+                    targetJob.description.length - RESUME_FIELD_LIMITS.jobDescription
+                  ).toLocaleString()}{" "}
+                  characters to save.
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2">
@@ -329,7 +360,12 @@ export function AtsJdPanel({
               </span>
               <button
                 type="button"
-                disabled={readOnly || analyzing || !targetJob.description.trim()}
+                disabled={
+                  readOnly ||
+                  analyzing ||
+                  !targetJob.description.trim() ||
+                  targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
+                }
                 onClick={handleAnalyzeJd}
                 className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-45"
               >

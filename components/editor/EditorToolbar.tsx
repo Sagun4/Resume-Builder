@@ -13,6 +13,7 @@ import {
   type ThemeConfig,
 } from "@/lib/templates/tokens";
 import { useWorkspace } from "@/lib/store/workspace";
+import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import {
   ArrowLeftIcon,
   DownloadIcon,
@@ -87,6 +88,7 @@ export function EditorToolbar({
           <input
             type="text"
             disabled={readOnly}
+            maxLength={RESUME_FIELD_LIMITS.title}
             value={title}
             onChange={(e) => onChangeTitle(e.target.value)}
             aria-label="Resume title"
