@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { calculateAtsScore } from "@/lib/ats/scorer";
+import { ROUTES } from "@/lib/config/app";
 import {
   useWorkspace,
   type EntitlementBlockReason,
@@ -38,6 +39,7 @@ function formatShortDate(iso: string): string {
 
 export function DashboardClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     user,
     resumes,
@@ -51,8 +53,18 @@ export function DashboardClient() {
   const [createOpen, setCreateOpen] = useState(false);
   const [duplicateTarget, setDuplicateTarget] = useState<ResumeRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResumeRecord | null>(null);
-  const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(null);
+  const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(
+    () =>
+      searchParams.get("requestPro") === "1" && user.plan === "free"
+        ? "resume_limit"
+        : null
+  );
   const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get("requestPro") !== "1") return;
+    router.replace(ROUTES.dashboard);
+  }, [searchParams, router]);
 
   const filteredResumes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -180,8 +192,8 @@ export function DashboardClient() {
               </p>
               <p className="mt-1 text-[12.5px] text-[#C8C8C0]">
                 Your most recently updated resume remains editable. Extra resumes are safely
-                preserved and never deleted. Upgrade to Pro or remove extras to unlock full
-                editing.
+                preserved and never deleted. Request free Pro access or remove extras to
+                unlock full editing.
               </p>
             </div>
           </div>
@@ -190,7 +202,9 @@ export function DashboardClient() {
             onClick={() => setUpgradeReason("read_only_resume")}
             className="shrink-0 bg-[#F5F5F2] px-4 py-2 font-mono text-[10px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase hover:bg-white"
           >
-            UPGRADE TO PRO
+            {user.proRequestStatus === "pending"
+              ? "PRO REQUEST PENDING"
+              : "REQUEST FREE PRO"}
           </button>
         </div>
       )}

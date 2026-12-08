@@ -45,7 +45,9 @@ function SignUpFormInner() {
       }
 
       // Full page load initializes Neon Realtime cleanly with the new session
-      window.location.assign(ROUTES.dashboard);
+      window.location.assign(
+        wantsPro ? `${ROUTES.dashboard}?requestPro=1` : ROUTES.dashboard
+      );
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Unable to register right now."
@@ -60,7 +62,9 @@ function SignUpFormInner() {
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: ROUTES.dashboard,
+        callbackURL: wantsPro
+          ? `${ROUTES.dashboard}?requestPro=1`
+          : ROUTES.dashboard,
       });
       if (error) {
         setErrorMessage(error.message || "Google sign-up could not be started.");
@@ -78,7 +82,9 @@ function SignUpFormInner() {
     <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] shadow-[0_24px_54px_-24px_rgba(14,14,14,0.28)]">
       <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
         <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
-          {wantsPro ? "NEON AUTH • PRO PLAN SELECTED" : "NEON AUTH • FREE FOREVER"}
+          {wantsPro
+            ? "NEON AUTH • FREE PRO (ADMIN APPROVAL)"
+            : "NEON AUTH • FREE FOREVER"}
         </p>
         <h1 className="mt-1 text-[20px] font-bold tracking-[0.12em] uppercase">
           CREATE YOUR WORKSPACE
@@ -183,7 +189,7 @@ function SignUpFormInner() {
               {loading
                 ? "CREATING ACCOUNT..."
                 : wantsPro
-                  ? "CREATE PRO WORKSPACE"
+                  ? "SIGN UP & REQUEST PRO"
                   : "START BUILDING FREE"}
             </span>
             <ArrowRightIcon className="h-3.5 w-3.5" />

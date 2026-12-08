@@ -11,6 +11,7 @@ interface UsageMeterCardProps {
 export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
   const { user, resumes, usage } = useWorkspace();
   const isPro = user.plan === "pro";
+  const isPending = !isPro && user.proRequestStatus === "pending";
 
   const resumeRatio = isPro
     ? 100
@@ -42,10 +43,12 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
               className={`px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] uppercase ${
                 isPro
                   ? "bg-[#0E0E0E] text-[#F5F5F2]"
-                  : "border border-[#0E0E0E]/25 bg-[#EFEFEB] text-[#0E0E0E]"
+                  : isPending
+                    ? "bg-[#0E0E0E] text-amber-300"
+                    : "border border-[#0E0E0E]/25 bg-[#EFEFEB] text-[#0E0E0E]"
               }`}
             >
-              {isPro ? "$9 / MO" : "$0 / MO"}
+              {isPro ? "FREE • APPROVED" : isPending ? "PRO PENDING" : "$0 / MO"}
             </span>
           </div>
         </div>
@@ -56,7 +59,9 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
             onClick={onOpenUpgrade}
             className="inline-flex w-fit items-center gap-2 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
           >
-            <span>UPGRADE TO PRO</span>
+            <span>
+              {isPending ? "VIEW PENDING REQUEST" : "REQUEST FREE PRO"}
+            </span>
             <ArrowRightIcon className="h-3 w-3" />
           </button>
         )}
@@ -80,7 +85,9 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
             />
           </div>
           <p className="mt-1.5 text-[11px] text-[#666660]">
-            {isPro ? "Unlimited job-specific duplicates" : "Upgrade for unlimited role copies"}
+            {isPro
+              ? "Unlimited job-specific duplicates"
+              : "Request free Pro for unlimited role copies"}
           </p>
         </div>
 

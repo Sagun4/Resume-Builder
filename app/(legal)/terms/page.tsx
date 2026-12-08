@@ -36,13 +36,14 @@ export default function TermsPage() {
           <p>
             Free tier accounts include 1 active resume, the Standard single-column template,
             10 AI writing actions per month, and 2 PDF print-dialog opens per month. Pro
-            subscriptions ($9/month) unlock unlimited resumes, all 3 templates, and
-            unlimited PDF print-dialog opens.
+            access is completely free ($0) and unlocks unlimited resumes, all 3 templates,
+            unlimited AI writing actions, and unlimited PDF print-dialog opens upon
+            administrator approval.
           </p>
           <p>
-            If a Pro subscription is canceled, existing resumes are preserved in read-only
-            mode rather than deleted. You are responsible for reviewing all resume content
-            and placeholder metrics before submitting job applications.
+            If Pro access is revoked or downgraded to Free, existing resumes are preserved
+            in read-only mode rather than deleted. You are responsible for reviewing all
+            resume content and placeholder metrics before submitting job applications.
           </p>
         </div>
       </main>

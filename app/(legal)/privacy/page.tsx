@@ -40,8 +40,8 @@ export default function PrivacyPage() {
             are never transmitted to third-party services.
           </p>
           <p>
-            When production authentication, database persistence, AI writing, and billing
-            are enabled, you retain full ownership of your resumes and may delete your
+            With Neon Auth, database persistence, AI writing, and admin-managed Pro
+            access, you retain full ownership of your resumes and may delete your
             account and associated records at any time from Settings.
           </p>
         </div>

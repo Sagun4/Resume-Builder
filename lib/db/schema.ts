@@ -10,28 +10,49 @@ import {
 import type { TemplateId, ThemeConfig } from "../templates/tokens";
 import type {
   PlanTier,
+  ProRequestStatus,
   ResumeContent,
   SectionConfigItem,
   TargetJob,
+  UserRole,
 } from "../types/resume";
 
-export const userProfiles = pgTable("user_profiles", {
-  user_id: text("user_id").primaryKey(),
-  email: text("email").notNull(),
-  full_name: text("full_name").notNull(),
-  plan: text("plan").$type<PlanTier>().notNull().default("free"),
-  subscription_status: text("subscription_status")
-    .$type<"inactive" | "active" | "canceled">()
-    .notNull()
-    .default("inactive"),
-  current_period_end: timestamp("current_period_end", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updated_at: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const userProfiles = pgTable(
+  "user_profiles",
+  {
+    user_id: text("user_id").primaryKey(),
+    email: text("email").notNull(),
+    full_name: text("full_name").notNull(),
+    plan: text("plan").$type<PlanTier>().notNull().default("free"),
+    role: text("role").$type<UserRole>().notNull().default("user"),
+    subscription_status: text("subscription_status")
+      .$type<"inactive" | "active" | "canceled">()
+      .notNull()
+      .default("inactive"),
+    current_period_end: timestamp("current_period_end", { withTimezone: true }),
+    pro_request_status: text("pro_request_status")
+      .$type<ProRequestStatus>()
+      .notNull()
+      .default("none"),
+    pro_request_note: text("pro_request_note"),
+    pro_requested_at: timestamp("pro_requested_at", { withTimezone: true }),
+    pro_reviewed_at: timestamp("pro_reviewed_at", { withTimezone: true }),
+    pro_reviewed_by: text("pro_reviewed_by"),
+    pro_review_note: text("pro_review_note"),
+    created_at: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updated_at: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("user_profiles_pro_request_idx").on(
+      table.pro_request_status,
+      table.pro_requested_at
+    ),
+  ]
+);
 
 export const resumes = pgTable(
   "resumes",
