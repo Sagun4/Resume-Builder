@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { db, ensureUserProfile } from "@/lib/db";
-import { userProfiles, type UserProfileRow } from "@/lib/db/schema";
+import { db } from "@/lib/db";
+import { userProfiles } from "@/lib/db/schema";
 import { getConfiguredAdminEmails, isAdminEmail } from "./admin-emails";
 import { auth } from "./server";
 
@@ -24,7 +24,6 @@ export type AdminSessionResult =
       session: NonNullable<
         Awaited<ReturnType<typeof auth.getSession>>["data"]
       >;
-      profile: UserProfileRow;
     };
 
 export async function requireAdminSession(): Promise<AdminSessionResult> {
@@ -33,22 +32,19 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
     return { ok: false, status: 401, error: "Unauthorized" };
   }
 
-  await ensureUserProfile(session.user);
+  // Fast path: env or Neon Auth admin does not need a Postgres lookup
+  if (resolveIsAdmin({ sessionUser: session.user })) {
+    return { ok: true, session };
+  }
 
   const [profile] = await db
-    .select()
+    .select({ role: userProfiles.role })
     .from(userProfiles)
     .where(eq(userProfiles.user_id, session.user.id));
 
-  if (
-    !profile ||
-    !resolveIsAdmin({
-      sessionUser: session.user,
-      profileRole: profile.role,
-    })
-  ) {
+  if (profile?.role !== "admin") {
     return { ok: false, status: 403, error: "Admin access required" };
   }
 
-  return { ok: true, session, profile };
+  return { ok: true, session };
 }

@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ROUTES } from "@/lib/config/app";
+import { useWorkspace } from "@/lib/store/workspace";
 import type { AdminUserSummary } from "@/lib/types/resume";
 import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
 import { AlertTriangleIcon } from "@/components/app/AppIcons";
@@ -33,8 +36,15 @@ function formatDateTime(iso: string | null): string {
 }
 
 export function AdminClient() {
-  const [users, setUsers] = useState<AdminUserSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const {
+    isAdmin,
+    adminUsers: users,
+    adminUsersLoaded,
+    setAdminUsers: setUsers,
+    refreshAdminUsers,
+  } = useWorkspace();
+
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
@@ -48,69 +58,49 @@ export function AdminClient() {
   );
   const submittingRef = useRef<Set<string>>(new Set());
 
-  const fetchAdminUsers = useCallback(async () => {
-    const res = await fetch("/api/admin/pro-requests", {
-      cache: "no-store",
-    });
-    const payload = (await res.json().catch(() => ({}))) as {
-      users?: AdminUserSummary[];
-      error?: string;
-    };
+  const loading = !adminUsersLoaded;
 
-    if (!res.ok || !Array.isArray(payload.users)) {
-      throw new Error(
-        payload.error ?? `Failed to load Pro requests (${res.status}).`
-      );
+  useEffect(() => {
+    if (!isAdmin) {
+      router.replace(ROUTES.dashboard);
     }
-
-    return payload.users;
-  }, []);
+  }, [isAdmin, router]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     setErrorMessage(null);
-    try {
-      const loaded = await fetchAdminUsers();
-      setUsers(loaded);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : "Network error while loading admin Pro requests."
-      );
-    } finally {
-      setRefreshing(false);
+    const result = await refreshAdminUsers();
+    setRefreshing(false);
+    if (!result.ok) {
+      if (result.status === 403) {
+        router.replace(ROUTES.dashboard);
+        return;
+      }
+      setErrorMessage(result.error);
     }
-  }, [fetchAdminUsers]);
+  }, [refreshAdminUsers, router]);
 
+  // Silently sync latest Pro requests in the background when opening /admin
   useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
-    void fetchAdminUsers()
-      .then((loaded) => {
-        if (!cancelled) {
-          setUsers(loaded);
-          setErrorMessage(null);
+    void refreshAdminUsers().then((result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        if (result.status === 403) {
+          router.replace(ROUTES.dashboard);
+          return;
         }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : "Network error while loading admin Pro requests."
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
+        setErrorMessage(result.error);
+      } else {
+        setErrorMessage(null);
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [fetchAdminUsers]);
+  }, [isAdmin, refreshAdminUsers, router]);
 
   const counts = useMemo<CountsSummary>(() => {
     return {
@@ -228,6 +218,10 @@ export function AdminClient() {
       });
     }
   };
+
+  if (!isAdmin) {
+    return null;
+  }
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:py-10">

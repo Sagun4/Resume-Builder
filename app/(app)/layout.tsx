@@ -6,6 +6,7 @@ import { resolveIsAdmin } from "@/lib/auth/admin";
 import { auth } from "@/lib/auth/server";
 import { ROUTES } from "@/lib/config/app";
 import { ensureUserProfile } from "@/lib/db";
+import { loadAdminUsers } from "@/lib/db/admin-queries";
 import { getCurrentUtcMonth } from "@/lib/db/mappers";
 import { loadWorkspaceBootstrap } from "@/lib/realtime/queries";
 import { WorkspaceProvider } from "@/lib/store/workspace";
@@ -23,11 +24,16 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
   await ensureUserProfile(session.user);
 
   const monthUtc = getCurrentUtcMonth();
-  const bootstrap = await loadWorkspaceBootstrap(session.user.id, monthUtc);
-  const isAdmin = resolveIsAdmin({
-    sessionUser: session.user,
-    profileRole: bootstrap.initialProfiles[0]?.role,
-  });
+  const isEnvOrAuthAdmin = resolveIsAdmin({ sessionUser: session.user });
+  const [bootstrap, preloadedAdminUsers] = await Promise.all([
+    loadWorkspaceBootstrap(session.user.id, monthUtc),
+    isEnvOrAuthAdmin ? loadAdminUsers() : Promise.resolve(null),
+  ]);
+  const isAdmin =
+    isEnvOrAuthAdmin || bootstrap.initialProfiles[0]?.role === "admin";
+  const initialAdminUsers = isAdmin
+    ? (preloadedAdminUsers ?? (await loadAdminUsers()))
+    : null;
   const assistantFunctionUrl = functionBaseUrl("assistant");
   const realtimeUrl =
     process.env.NEON_REALTIME_URL ??
@@ -41,7 +47,8 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
         userId={session.user.id}
         sessionEmail={session.user.email}
         sessionName={session.user.name ?? ""}
-        isAdmin={isAdmin}
+        isEnvOrAuthAdmin={isEnvOrAuthAdmin}
+        initialAdminUsers={initialAdminUsers}
         assistantFunctionUrl={assistantFunctionUrl}
         bootstrap={bootstrap}
       >

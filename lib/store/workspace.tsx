@@ -8,7 +8,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import type { SealedLiveQuery } from "@neon/realtime/client";
 import { useLiveQuery } from "@neon/realtime-react";
@@ -27,6 +29,7 @@ import type {
 } from "@/lib/db/schema";
 import type { TemplateId, ThemeConfig } from "@/lib/templates/tokens";
 import type {
+  AdminUserSummary,
   AtsResult,
   ResumeContent,
   ResumeRecord,
@@ -64,6 +67,12 @@ export interface WorkspaceContextValue {
   userId: string;
   user: UserProfileMock;
   isAdmin: boolean;
+  adminUsers: AdminUserSummary[];
+  adminUsersLoaded: boolean;
+  setAdminUsers: Dispatch<SetStateAction<AdminUserSummary[]>>;
+  refreshAdminUsers: () => Promise<
+    { ok: true } | { ok: false; status: number; error: string }
+  >;
   resumes: ResumeRecord[];
   usage: UsageCounters;
   realtimeStatus: RealtimeSyncStatus;
@@ -159,7 +168,8 @@ interface WorkspaceProviderProps {
   userId: string;
   sessionEmail: string;
   sessionName: string;
-  isAdmin: boolean;
+  isEnvOrAuthAdmin: boolean;
+  initialAdminUsers: AdminUserSummary[] | null;
   assistantFunctionUrl: string;
   bootstrap: WorkspaceBootstrapProps;
   children: ReactNode;
@@ -169,7 +179,8 @@ export function WorkspaceProvider({
   userId,
   sessionEmail,
   sessionName,
-  isAdmin: initialIsAdmin,
+  isEnvOrAuthAdmin,
+  initialAdminUsers,
   assistantFunctionUrl,
   bootstrap,
   children,
@@ -197,6 +208,12 @@ export function WorkspaceProvider({
     profile: UserProfileMock;
     updatedAtMs: number;
   } | null>(null);
+  const [adminUsersState, setAdminUsersState] = useState<AdminUserSummary[]>(
+    () => initialAdminUsers ?? []
+  );
+  const [adminUsersLoaded, setAdminUsersLoaded] = useState<boolean>(
+    () => initialAdminUsers !== null
+  );
 
   const signedOutRef = useRef(false);
 
@@ -348,7 +365,49 @@ export function WorkspaceProvider({
     fallbackProfile,
   ]);
 
-  const isAdmin = initialIsAdmin || user.role === "admin";
+  const isAdmin = isEnvOrAuthAdmin || user.role === "admin";
+  const adminUsers = useMemo(
+    () => (isAdmin ? adminUsersState : []),
+    [isAdmin, adminUsersState]
+  );
+
+  const refreshAdminUsers = useCallback(async (): Promise<
+    { ok: true } | { ok: false; status: number; error: string }
+  > => {
+    try {
+      const res = await fetch("/api/admin/pro-requests", {
+        cache: "no-store",
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        users?: AdminUserSummary[];
+        error?: string;
+      };
+
+      if (res.status === 401) {
+        fullPageNavigate("/sign-in");
+        return { ok: false, status: 401, error: "Session expired." };
+      }
+
+      if (!res.ok || !Array.isArray(payload.users)) {
+        return {
+          ok: false,
+          status: res.status,
+          error:
+            payload.error ?? `Failed to load Pro requests (${res.status}).`,
+        };
+      }
+
+      setAdminUsersState(payload.users);
+      setAdminUsersLoaded(true);
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        status: 0,
+        error: "Network error while loading admin Pro requests.",
+      };
+    }
+  }, []);
 
   const resumes = useMemo(() => {
     const deletedSet = new Set(deletedResumeIds);
@@ -1171,6 +1230,10 @@ export function WorkspaceProvider({
       userId,
       user,
       isAdmin,
+      adminUsers,
+      adminUsersLoaded,
+      setAdminUsers: setAdminUsersState,
+      refreshAdminUsers,
       resumes,
       usage,
       realtimeStatus,
@@ -1201,6 +1264,9 @@ export function WorkspaceProvider({
       userId,
       user,
       isAdmin,
+      adminUsers,
+      adminUsersLoaded,
+      refreshAdminUsers,
       resumes,
       usage,
       realtimeStatus,
