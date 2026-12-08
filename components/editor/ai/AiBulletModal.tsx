@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { simulateBulletSuggestions } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
-import { CheckMarkIcon, CloseIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
+import { useWorkspace } from "@/lib/store/workspace";
+import {
+  CheckMarkIcon,
+  CloseIcon,
+  SparkleIcon,
+} from "@/components/landing/EditorialIcons";
 
 interface AiBulletModalProps {
   open: boolean;
@@ -26,38 +29,44 @@ export function AiBulletModal({
   onInsertBullet,
   onQuotaBlocked,
 }: AiBulletModalProps) {
-  const { user, remainingAiUses, consumeAiQuota } = useMockWorkspace();
+  const { user, remainingAiUses, generateAiBullets } = useWorkspace();
   const [mode, setMode] = useState<"rewrite" | "generate">(
     initialNotes.trim() ? "rewrite" : "generate"
   );
   const [rawNotes, setRawNotes] = useState(initialNotes);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [insertedIndexes, setInsertedIndexes] = useState<number[]>([]);
 
   if (!open) return null;
 
-  const handleGenerate = () => {
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onClose();
-      onQuotaBlocked();
+  const handleGenerate = async () => {
+    setErrorMessage(null);
+    setLoading(true);
+    setInsertedIndexes([]);
+
+    const result = await generateAiBullets({
+      role,
+      company,
+      rawNotes: mode === "rewrite" ? rawNotes : "",
+      targetJobTitle,
+      mode,
+    });
+
+    setLoading(false);
+
+    if (!result.ok) {
+      if (result.reason === "ai_quota") {
+        onClose();
+        onQuotaBlocked();
+        return;
+      }
+      setErrorMessage(result.error ?? "Unable to generate suggestions.");
       return;
     }
 
-    setLoading(true);
-    setInsertedIndexes([]);
-    window.setTimeout(() => {
-      const results = simulateBulletSuggestions({
-        role,
-        company,
-        rawNotes: mode === "rewrite" ? rawNotes : "",
-        targetJobTitle,
-        mode,
-      });
-      setSuggestions(results);
-      setLoading(false);
-    }, 520);
+    setSuggestions(result.suggestions);
   };
 
   const handleInsertOne = (bullet: string, index: number) => {
@@ -78,7 +87,7 @@ export function AiBulletModal({
           <div>
             <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
               <SparkleIcon className="h-3 w-3" />
-              <span>SIMULATED GEMINI AI ASSISTANT</span>
+              <span>GEMINI AI &bull; NEON FUNCTIONS</span>
             </p>
             <h2
               id="ai-bullet-modal-title"
@@ -113,6 +122,15 @@ export function AiBulletModal({
                 : `${remainingAiUses} FREE AI USES LEFT`}
             </span>
           </div>
+
+          {errorMessage && (
+            <p
+              role="alert"
+              className="border border-[#991b1b] bg-[#991b1b]/10 px-3.5 py-2.5 font-mono text-[10.5px] text-[#991b1b]"
+            >
+              {errorMessage}
+            </p>
+          )}
 
           {/* Mode tabs */}
           <div className="grid grid-cols-2 border border-[#0E0E0E]/20 bg-white p-0.5">

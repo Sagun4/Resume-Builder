@@ -1,7 +1,7 @@
 "use client";
 
 import { PRICING } from "@/lib/config/app";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { useWorkspace } from "@/lib/store/workspace";
 import { ArrowRightIcon } from "@/components/landing/EditorialIcons";
 
 interface UsageMeterCardProps {
@@ -9,7 +9,7 @@ interface UsageMeterCardProps {
 }
 
 export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
-  const { user, resumes, usage } = useMockWorkspace();
+  const { user, resumes, usage } = useWorkspace();
   const isPro = user.plan === "pro";
 
   const resumeRatio = isPro

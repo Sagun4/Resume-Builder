@@ -12,7 +12,7 @@ import {
   type TemplateId,
   type ThemeConfig,
 } from "@/lib/templates/tokens";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { useWorkspace } from "@/lib/store/workspace";
 import {
   ArrowLeftIcon,
   DownloadIcon,
@@ -56,7 +56,7 @@ export function EditorToolbar({
   onRetrySave,
   onProTemplateBlocked,
 }: EditorToolbarProps) {
-  const { canUseTemplate } = useMockWorkspace();
+  const { canUseTemplate } = useWorkspace();
   const [designOpen, setDesignOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { TEMPLATE_DEFINITIONS, type TemplateId } from "@/lib/templates/tokens";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { useWorkspace } from "@/lib/store/workspace";
 import { CloseIcon } from "@/components/landing/EditorialIcons";
 import { LockIcon } from "@/components/app/AppIcons";
 
@@ -19,22 +19,25 @@ export function CreateResumeModal({
   onCreated,
   onProRequired,
 }: CreateResumeModalProps) {
-  const { createResume, canUseTemplate } = useMockWorkspace();
+  const { createResume, canUseTemplate } = useWorkspace();
   const [title, setTitle] = useState("Product Engineer — Tailored Copy");
   const [mode, setMode] = useState<"starter" | "blank">("starter");
   const [templateId, setTemplateId] = useState<TemplateId>("standard");
+  const [creating, setCreating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    const res = createResume({
+    setCreating(true);
+    const res = await createResume({
       title: title.trim() || "Untitled Resume",
       mode,
       templateId,
     });
+    setCreating(false);
     if (!res.ok) {
       if (res.reason === "storage_error") {
         setErrorMessage(res.error);
@@ -215,9 +218,10 @@ export function CreateResumeModal({
             </button>
             <button
               type="submit"
-              className="bg-[#0E0E0E] px-6 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27]"
+              disabled={creating}
+              className="bg-[#0E0E0E] px-6 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-55"
             >
-              CREATE &amp; OPEN EDITOR
+              {creating ? "CREATING..." : "CREATE & OPEN EDITOR"}
             </button>
           </div>
         </form>

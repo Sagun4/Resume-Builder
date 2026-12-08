@@ -2,24 +2,68 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth/client";
 import { APP_NAME, ROUTES } from "@/lib/config/app";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
 import { ArrowRightIcon } from "@/components/landing/EditorialIcons";
 import { GoogleBadgeIcon } from "@/components/app/AppIcons";
 
 export default function SignInPage() {
-  const router = useRouter();
-  const { updateUserProfile } = useMockWorkspace();
-  const [email, setEmail] = useState("elena.vance@domain.com");
-  const [password, setPassword] = useState("••••••••••••");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
-      updateUserProfile({ email: email.trim() });
+    setErrorMessage(null);
+
+    if (!email.trim() || !password) {
+      setErrorMessage("Please enter your email address and password.");
+      return;
     }
-    router.push(ROUTES.dashboard);
+
+    setLoading(true);
+    try {
+      const { error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setErrorMessage(error.message || "Invalid email or password.");
+        setLoading(false);
+        return;
+      }
+
+      // Full page load initializes Neon Realtime with the authenticated session cleanly
+      window.location.assign(ROUTES.dashboard);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Unable to sign in right now."
+      );
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErrorMessage(null);
+    setGoogleLoading(true);
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: ROUTES.dashboard,
+      });
+      if (error) {
+        setErrorMessage(error.message || "Google sign-in could not be started.");
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Google sign-in failed."
+      );
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -33,10 +77,10 @@ export default function SignInPage() {
             {APP_NAME}
           </Link>
           <Link
-            href={ROUTES.dashboard}
+            href={ROUTES.signUp}
             className="border-b border-[#0E0E0E] pb-0.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase"
           >
-            SKIP TO WORKSPACE →
+            CREATE ACCOUNT →
           </Link>
         </div>
       </header>
@@ -45,7 +89,7 @@ export default function SignInPage() {
         <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] shadow-[0_24px_54px_-24px_rgba(14,14,14,0.28)]">
           <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
-              PROTOTYPE MODE &bull; NO AUTH REQUIRED
+              NEON AUTH &bull; SECURE SESSION
             </p>
             <h1 className="mt-1 text-[20px] font-bold tracking-[0.12em] uppercase">
               SIGN IN TO {APP_NAME}
@@ -53,13 +97,25 @@ export default function SignInPage() {
           </div>
 
           <div className="p-6 sm:p-8">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="mb-5 border border-[#991b1b] bg-[#991b1b]/10 px-3.5 py-2.5 text-[12.5px] text-[#991b1b]"
+              >
+                {errorMessage}
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => router.push(ROUTES.dashboard)}
-              className="flex w-full items-center justify-center gap-3 border border-[#0E0E0E] bg-white px-4 py-3 text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#EFEFEB]"
+              disabled={loading || googleLoading}
+              onClick={handleGoogleSignIn}
+              className="flex w-full items-center justify-center gap-3 border border-[#0E0E0E] bg-white px-4 py-3 text-[11px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#EFEFEB] disabled:opacity-55"
             >
               <GoogleBadgeIcon />
-              <span>CONTINUE WITH GOOGLE (DEMO)</span>
+              <span>
+                {googleLoading ? "REDIRECTING TO GOOGLE..." : "CONTINUE WITH GOOGLE"}
+              </span>
             </button>
 
             <div className="my-6 flex items-center gap-3">
@@ -81,8 +137,11 @@ export default function SignInPage() {
                 <input
                   id="signin-email"
                   type="email"
+                  required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.com"
                   className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[13.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
                 />
               </div>
@@ -97,17 +156,21 @@ export default function SignInPage() {
                 <input
                   id="signin-password"
                   type="password"
+                  required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
                   className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[13.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 bg-[#0E0E0E] px-5 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+                disabled={loading || googleLoading}
+                className="flex w-full items-center justify-center gap-2 bg-[#0E0E0E] px-5 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
               >
-                <span>ENTER DASHBOARD</span>
+                <span>{loading ? "SIGNING IN..." : "SIGN IN"}</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </button>
             </form>

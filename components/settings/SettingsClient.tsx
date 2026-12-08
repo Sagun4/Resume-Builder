@@ -1,72 +1,87 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { PRICING, ROUTES } from "@/lib/config/app";
+import { PRICING } from "@/lib/config/app";
 import {
-  useMockWorkspace,
+  useWorkspace,
   type EntitlementBlockReason,
-} from "@/lib/store/mock-workspace";
-import {
-  AlertTriangleIcon,
-  RefreshIcon,
-  TrashIcon,
-} from "@/components/app/AppIcons";
+} from "@/lib/store/workspace";
+import { AlertTriangleIcon, TrashIcon } from "@/components/app/AppIcons";
 import { UpgradeModal } from "@/components/app/UpgradeModal";
 import { ArrowRightIcon, CloseIcon } from "@/components/landing/EditorialIcons";
 
 export function SettingsClient() {
-  const router = useRouter();
   const {
     user,
     resumes,
     usage,
     setPlan,
     updateUserProfile,
-    resetDemoWorkspace,
-  } = useMockWorkspace();
+    signOut,
+    deleteAccount,
+  } = useWorkspace();
 
-  const [fullName, setFullName] = useState(user.fullName);
-  const [email, setEmail] = useState(user.email);
+  const [editedFullName, setEditedFullName] = useState<string | null>(null);
+  const fullName = editedFullName ?? user.fullName;
+  const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [upgradeReason, setUpgradeReason] = useState<EntitlementBlockReason | null>(null);
   const [portalOpen, setPortalOpen] = useState(false);
+  const [cancelingPro, setCancelingPro] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const isPro = user.plan === "pro";
 
-  const handleSaveProfile = (e: FormEvent) => {
+  const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    updateUserProfile({
-      fullName: fullName.trim() || "Elena Vance",
-      email: email.trim() || "elena.vance@domain.com",
-    });
+    setProfileError(null);
+    const trimmed = fullName.trim();
+    if (!trimmed) {
+      setProfileError("Full name cannot be empty.");
+      return;
+    }
+
+    setSavingProfile(true);
+    const result = await updateUserProfile({ fullName: trimmed });
+    setSavingProfile(false);
+
+    if (!result.ok) {
+      setProfileError(result.error);
+      return;
+    }
+
+    setEditedFullName(null);
     setProfileSaved(true);
     window.setTimeout(() => setProfileSaved(false), 2400);
   };
 
-  const handleSimulateCancelPro = () => {
-    setPlan("free");
+  const handleCancelPro = async () => {
+    setCancelingPro(true);
+    const result = await setPlan("free");
+    setCancelingPro(false);
     setPortalOpen(false);
+    if (!result.ok) {
+      setStatusBanner(`Could not downgrade plan: ${result.error}`);
+      return;
+    }
     setStatusBanner(
-      "Simulated subscription canceled — downgraded to Free. All existing resumes remain preserved."
+      "Plan downgraded to Free in Neon Postgres. All existing resumes remain preserved."
     );
   };
 
-  const handleResetDemo = () => {
-    resetDemoWorkspace();
-    setFullName("Elena Vance");
-    setEmail("elena.vance@domain.com");
-    setStatusBanner("Demo workspace reset to initial starter resume and quotas.");
-  };
-
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     if (deleteConfirmText.trim().toUpperCase() !== "DELETE") return;
-    resetDemoWorkspace();
-    setDeleteOpen(false);
-    router.push(ROUTES.home);
+    setDeleting(true);
+    const result = await deleteAccount();
+    if (!result.ok) {
+      setDeleting(false);
+      setDeleteOpen(false);
+      setStatusBanner(`Could not delete account data: ${result.error}`);
+    }
   };
 
   return (
@@ -99,48 +114,63 @@ export function SettingsClient() {
         <section className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-6">
           <div className="border-b border-[#0E0E0E]/10 pb-3">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#666660] uppercase">
-              01 IDENTITY (SIMULATED)
+              01 IDENTITY &bull; NEON AUTH + POSTGRES
             </p>
             <h2 className="mt-1 text-[16px] font-bold tracking-[0.1em] uppercase">
               ACCOUNT PROFILE
             </h2>
           </div>
 
-          <form onSubmit={handleSaveProfile} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <form
+            onSubmit={handleSaveProfile}
+            className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
+          >
             <div>
               <label className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase">
                 Full Name
               </label>
               <input
                 type="text"
+                required
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => setEditedFullName(e.target.value)}
                 className="mt-1.5 w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[#0E0E0E]"
               />
             </div>
 
             <div>
               <label className="block font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase">
-                Email Address
+                Email Address (Neon Auth)
               </label>
               <input
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[#0E0E0E]"
+                readOnly
+                disabled
+                value={user.email}
+                className="mt-1.5 w-full border border-[#0E0E0E]/15 bg-[#EFEFEB] px-3.5 py-2.5 text-[13.5px] text-[#52524E]"
               />
             </div>
+
+            {profileError && (
+              <p
+                role="alert"
+                className="font-mono text-[10.5px] text-[#991b1b] sm:col-span-2"
+              >
+                {profileError}
+              </p>
+            )}
 
             <div className="flex items-center gap-4 pt-1 sm:col-span-2">
               <button
                 type="submit"
-                className="bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27]"
+                disabled={savingProfile}
+                className="bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-55"
               >
-                SAVE CHANGES
+                {savingProfile ? "SAVING..." : "SAVE CHANGES"}
               </button>
               {profileSaved && (
                 <span className="font-mono text-[10px] tracking-[0.14em] text-[#0f766e] uppercase">
-                  SAVED LOCALLY ✓
+                  SAVED TO NEON POSTGRES ✓
                 </span>
               )}
             </div>
@@ -152,7 +182,7 @@ export function SettingsClient() {
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#0E0E0E]/10 pb-4">
             <div>
               <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#666660] uppercase">
-                02 SUBSCRIPTION &amp; QUOTAS
+                02 SUBSCRIPTION &amp; QUOTAS ({usage.monthUtc})
               </p>
               <div className="mt-1 flex items-center gap-2.5">
                 <h2 className="text-[16px] font-bold tracking-[0.1em] uppercase">
@@ -176,7 +206,7 @@ export function SettingsClient() {
                 onClick={() => setPortalOpen(true)}
                 className="border border-[#0E0E0E] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#0E0E0E] hover:text-white"
               >
-                MANAGE BILLING (PORTAL)
+                MANAGE PLAN
               </button>
             ) : (
               <button
@@ -233,45 +263,43 @@ export function SettingsClient() {
           </p>
         </section>
 
-        {/* 3. Prototype Reset & Delete Account */}
+        {/* 3. Session & Data Controls */}
         <section className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-6">
           <div className="border-b border-[#0E0E0E]/10 pb-3">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#666660] uppercase">
-              03 DATA CONTROLS
+              03 SESSION &amp; DATA CONTROLS
             </p>
             <h2 className="mt-1 text-[16px] font-bold tracking-[0.1em] uppercase">
-              RESET OR DELETE ACCOUNT
+              SIGN OUT OR DELETE WORKSPACE DATA
             </h2>
           </div>
 
           <div className="mt-5 flex flex-col justify-between gap-4 border-b border-[#0E0E0E]/10 pb-5 sm:flex-row sm:items-center">
             <div>
               <p className="text-[13.5px] font-semibold text-[#0E0E0E]">
-                Reset Prototype Demo Data
+                Sign Out of This Device
               </p>
               <p className="mt-0.5 text-[12.5px] text-[#52524E]">
-                Restores the original sample resume, Free plan state, and monthly usage
-                meters in local storage.
+                Ends your Neon Auth session cookie and disconnects live workspace sync.
               </p>
             </div>
             <button
               type="button"
-              onClick={handleResetDemo}
+              onClick={() => void signOut()}
               className="inline-flex shrink-0 items-center gap-2 border border-[#0E0E0E] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#0E0E0E] hover:text-white"
             >
-              <RefreshIcon />
-              <span>RESET DEMO DATA</span>
+              <span>SIGN OUT</span>
             </button>
           </div>
 
           <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <p className="text-[13.5px] font-semibold text-[#991b1b]">
-                Delete Account
+                Delete Workspace Data
               </p>
               <p className="mt-0.5 text-[12.5px] text-[#52524E]">
-                Permanently removes your simulated profile, all saved resumes, and usage
-                history.
+                Permanently deletes your profile, all saved resumes, and usage history from
+                Neon Postgres, then signs you out.
               </p>
             </div>
             <button
@@ -280,13 +308,13 @@ export function SettingsClient() {
               className="inline-flex shrink-0 items-center gap-2 border border-[#991b1b] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase hover:bg-[#991b1b] hover:text-white"
             >
               <TrashIcon />
-              <span>DELETE ACCOUNT</span>
+              <span>DELETE WORKSPACE</span>
             </button>
           </div>
         </section>
       </div>
 
-      {/* Simulated Stripe Billing Portal Modal */}
+      {/* Manage Plan Modal */}
       {portalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0E0E]/65 p-4 backdrop-blur-[2px]"
@@ -297,7 +325,7 @@ export function SettingsClient() {
             <div className="flex items-center justify-between bg-[#0E0E0E] px-5 py-4 text-[#F5F5F2]">
               <div>
                 <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
-                  SIMULATED STRIPE CUSTOMER PORTAL
+                  SUBSCRIPTION MANAGEMENT
                 </p>
                 <h3 className="mt-0.5 text-[16px] font-bold tracking-[0.12em] uppercase">
                   CRAFTCV PRO ($9/MO)
@@ -314,18 +342,21 @@ export function SettingsClient() {
 
             <div className="space-y-4 p-6">
               <div className="border border-[#0E0E0E]/15 bg-[#EFEFEB] p-4 font-mono text-[11px]">
-                <p className="text-[#52524E]">STATUS: ACTIVE (DEMO)</p>
-                <p className="mt-1 text-[#0E0E0E]">PAYMENT METHOD: VISA •••• 4242</p>
-                <p className="mt-1 text-[#52524E]">BILLING CYCLE: MONTHLY ($9.00 USD)</p>
+                <p className="text-[#52524E]">
+                  STATUS: {user.subscriptionStatus.toUpperCase()}
+                </p>
+                <p className="mt-1 text-[#0E0E0E]">PLAN TIER: PRO UNLIMITED</p>
+                <p className="mt-1 text-[#52524E]">STORAGE: NEON POSTGRES</p>
               </div>
               <p className="text-[12.5px] leading-relaxed text-[#52524E]">
-                Test downgrading to Free below. If you created multiple resumes on Pro,
-                you&apos;ll see CraftCV&apos;s read-only data preservation behavior in
-                action.
+                Downgrading to Free keeps all existing resumes preserved. Your most
+                recently updated resume remains editable while extra resumes switch to
+                read-only mode.
               </p>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
+                  disabled={cancelingPro}
                   onClick={() => setPortalOpen(false)}
                   className="border border-[#0E0E0E]/25 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase"
                 >
@@ -333,10 +364,11 @@ export function SettingsClient() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleSimulateCancelPro}
-                  className="bg-[#991b1b] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase hover:bg-[#7f1d1d]"
+                  disabled={cancelingPro}
+                  onClick={handleCancelPro}
+                  className="bg-[#991b1b] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase hover:bg-[#7f1d1d] disabled:opacity-55"
                 >
-                  CANCEL &amp; DOWNGRADE TO FREE
+                  {cancelingPro ? "DOWNGRADING..." : "DOWNGRADE TO FREE"}
                 </button>
               </div>
             </div>
@@ -344,7 +376,7 @@ export function SettingsClient() {
         </div>
       )}
 
-      {/* Delete Account Confirmation Modal */}
+      {/* Delete Workspace Confirmation Modal */}
       {deleteOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0E0E]/65 p-4 backdrop-blur-[2px]"
@@ -357,11 +389,12 @@ export function SettingsClient() {
               <span>PERMANENT ACTION</span>
             </div>
             <h3 className="mt-2 text-[18px] font-bold tracking-[0.08em] uppercase">
-              DELETE YOUR ACCOUNT?
+              DELETE YOUR WORKSPACE DATA?
             </h3>
             <p className="mt-2 text-[13px] leading-relaxed text-[#52524E]">
               Type <strong className="font-mono text-[#0E0E0E]">DELETE</strong> below to
-              confirm clearing all local workspace data and returning to the landing page.
+              permanently remove your profile, resumes, and usage history from Neon
+              Postgres and sign out.
             </p>
             <input
               type="text"
@@ -373,6 +406,7 @@ export function SettingsClient() {
             <div className="mt-5 flex justify-end gap-2.5">
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() => {
                   setDeleteOpen(false);
                   setDeleteConfirmText("");
@@ -383,11 +417,13 @@ export function SettingsClient() {
               </button>
               <button
                 type="button"
-                disabled={deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                disabled={
+                  deleting || deleteConfirmText.trim().toUpperCase() !== "DELETE"
+                }
                 onClick={handleDeleteAccount}
                 className="bg-[#991b1b] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase disabled:opacity-40"
               >
-                CONFIRM DELETE
+                {deleting ? "DELETING..." : "CONFIRM DELETE"}
               </button>
             </div>
           </div>
@@ -399,7 +435,9 @@ export function SettingsClient() {
         reason={upgradeReason}
         onClose={() => setUpgradeReason(null)}
         onUpgraded={() =>
-          setStatusBanner("Pro plan activated in prototype mode — all features unlocked.")
+          setStatusBanner(
+            "Pro plan activated in Neon Postgres — all features unlocked."
+          )
         }
       />
     </main>

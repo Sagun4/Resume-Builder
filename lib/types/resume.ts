@@ -302,39 +302,3 @@ export function createStarterResumeContent(): ResumeContent {
     ],
   };
 }
-
-const SEED_TIMESTAMP = "2026-12-07T12:00:00.000Z";
-
-export function createSeedResumes(): ResumeRecord[] {
-  return [
-    {
-      id: "res-northstar-swe",
-      title: "Senior Product Engineer — Northstar",
-      templateId: "standard",
-      themeConfig: { ...DEFAULT_THEME_CONFIG },
-      sectionConfig: DEFAULT_SECTION_CONFIG.map((s) => ({ ...s })),
-      content: createStarterResumeContent(),
-      targetJob: {
-        jobTitle: "Senior Product Engineer",
-        company: "Linearity Labs",
-        description:
-          "We are seeking a Senior Product Engineer skilled in TypeScript, Next.js, React, PostgreSQL, Design Systems, Stripe API, Playwright, CI/CD, OpenTelemetry, and GraphQL to own high-craft customer workflows.",
-        extractedKeywords: [
-          "TypeScript",
-          "Next.js",
-          "React",
-          "PostgreSQL",
-          "Design Systems",
-          "Stripe API",
-          "Playwright",
-          "CI/CD",
-          "OpenTelemetry",
-          "GraphQL",
-        ],
-        extractedAt: SEED_TIMESTAMP,
-      },
-      createdAt: SEED_TIMESTAMP,
-      updatedAt: SEED_TIMESTAMP,
-    },
-  ];
-}

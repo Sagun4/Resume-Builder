@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { SAMPLE_JOB_DESCRIPTIONS, simulateExtractKeywords } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { SAMPLE_JOB_DESCRIPTIONS } from "@/lib/ai/engine";
+import { useWorkspace } from "@/lib/store/workspace";
 import type { AtsResult, SectionId, TargetJob } from "@/lib/types/resume";
 import { CheckMarkIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
 
 interface AtsJdPanelProps {
+  resumeId: string;
   ats: AtsResult;
   targetJob: TargetJob;
   readOnly: boolean;
@@ -18,6 +19,7 @@ interface AtsJdPanelProps {
 }
 
 export function AtsJdPanel({
+  resumeId,
   ats,
   targetJob,
   readOnly,
@@ -27,44 +29,49 @@ export function AtsJdPanel({
   onQuickAddSkill,
   onQuotaBlocked,
 }: AtsJdPanelProps) {
-  const { user, remainingAiUses, consumeAiQuota } = useMockWorkspace();
+  const { user, remainingAiUses, extractAiKeywords } = useWorkspace();
   const [tab, setTab] = useState<"ats" | "jd">(initialTab);
   const [analyzing, setAnalyzing] = useState(false);
+  const [jdError, setJdError] = useState<string | null>(null);
 
   const circumference = 2 * Math.PI * 34;
   const dashOffset = circumference * (1 - ats.totalScore / 100);
 
-  const handleAnalyzeJd = () => {
+  const handleAnalyzeJd = async () => {
     if (!targetJob.description.trim()) return;
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onQuotaBlocked();
+    setJdError(null);
+    setAnalyzing(true);
+    const result = await extractAiKeywords({
+      jobTitle: targetJob.jobTitle,
+      description: targetJob.description,
+      resumeId,
+    });
+    setAnalyzing(false);
+
+    if (!result.ok) {
+      if (result.reason === "ai_quota") {
+        onQuotaBlocked();
+        return;
+      }
+      setJdError(result.error ?? "Unable to extract keywords.");
       return;
     }
 
-    setAnalyzing(true);
-    window.setTimeout(() => {
-      const keywords = simulateExtractKeywords(
-        targetJob.jobTitle,
-        targetJob.description
-      );
-      onChangeTargetJob({
-        ...targetJob,
-        extractedKeywords: keywords,
-        extractedAt: new Date().toISOString(),
-      });
-      setAnalyzing(false);
-    }, 520);
+    onChangeTargetJob({
+      ...targetJob,
+      extractedKeywords: result.keywords,
+      extractedAt: result.extractedAt,
+    });
   };
 
   const handleLoadSample = (sample: (typeof SAMPLE_JOB_DESCRIPTIONS)[number]) => {
-    const keywords = simulateExtractKeywords(sample.jobTitle, sample.description);
+    setJdError(null);
     onChangeTargetJob({
       jobTitle: sample.jobTitle,
       company: sample.company,
       description: sample.description,
-      extractedKeywords: keywords,
-      extractedAt: new Date().toISOString(),
+      extractedKeywords: [],
+      extractedAt: null,
     });
   };
 
@@ -330,6 +337,15 @@ export function AtsJdPanel({
                 <span>{analyzing ? "EXTRACTING..." : "ANALYZE JD"}</span>
               </button>
             </div>
+
+            {jdError && (
+              <p
+                role="alert"
+                className="border border-[#991b1b] bg-[#991b1b]/10 px-3 py-2 font-mono text-[10px] text-[#991b1b]"
+              >
+                {jdError}
+              </p>
+            )}
 
             {/* Keyword Results */}
             {ats.keywordMatch.hasTargetJob && (

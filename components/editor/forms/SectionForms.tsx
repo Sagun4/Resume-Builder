@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import { simulateSummaryDraft } from "@/lib/ai/mock-ai";
-import { useMockWorkspace } from "@/lib/store/mock-workspace";
+import { useWorkspace } from "@/lib/store/workspace";
 import type {
   ContactInfo,
   EducationItem,
@@ -137,27 +136,33 @@ export function SummaryForm({
   onChange: (summary: string) => void;
   onQuotaBlocked: () => void;
 }) {
-  const { consumeAiQuota } = useMockWorkspace();
+  const { generateAiSummary } = useWorkspace();
   const [drafting, setDrafting] = useState(false);
   const [previousSummary, setPreviousSummary] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
 
   const wordCount = content.summary.trim()
     ? content.summary.trim().split(/\s+/).length
     : 0;
 
-  const handleAiDraft = () => {
-    const quota = consumeAiQuota();
-    if (!quota.ok) {
-      onQuotaBlocked();
-      return;
-    }
+  const handleAiDraft = async () => {
+    setDraftError(null);
     setPreviousSummary(content.summary);
     setDrafting(true);
-    window.setTimeout(() => {
-      const draft = simulateSummaryDraft(content, targetRole);
-      onChange(draft);
-      setDrafting(false);
-    }, 480);
+    const result = await generateAiSummary({ content, targetRole });
+    setDrafting(false);
+
+    if (!result.ok) {
+      setPreviousSummary(null);
+      if (result.reason === "ai_quota") {
+        onQuotaBlocked();
+        return;
+      }
+      setDraftError(result.error ?? "Unable to draft summary.");
+      return;
+    }
+
+    onChange(result.summary);
   };
 
   return (
@@ -191,6 +196,15 @@ export function SummaryForm({
           </button>
         </div>
       </div>
+
+      {draftError && (
+        <p
+          role="alert"
+          className="border border-[#991b1b] bg-[#991b1b]/10 px-3 py-2 font-mono text-[10px] text-[#991b1b]"
+        >
+          {draftError}
+        </p>
+      )}
 
       <textarea
         rows={4}
