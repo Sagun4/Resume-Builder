@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/lib/auth/server";
 import { calculateAtsScore } from "@/lib/ats/scorer";
+import { PRICING } from "@/lib/config/app";
 import { db, ensureUserProfile } from "@/lib/db";
 import { mapResumeRowToRecord } from "@/lib/db/mappers";
 import { resumes, userProfiles } from "@/lib/db/schema";
@@ -88,10 +89,13 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   const plan = profile?.plan ?? "free";
+  const editableIds = new Set(
+    userResumes.slice(0, PRICING.free.limits.maxResumes).map((r) => r.id)
+  );
   if (
     plan === "free" &&
-    userResumes.length > 1 &&
-    userResumes[0]?.id !== existing.id
+    userResumes.length > PRICING.free.limits.maxResumes &&
+    !editableIds.has(existing.id)
   ) {
     return Response.json(
       { error: "Resume is read-only on Free plan", reason: "read_only_resume" },
@@ -102,7 +106,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (
     plan === "free" &&
     parsed.data.templateId !== undefined &&
-    parsed.data.templateId !== "standard" &&
+    !(PRICING.free.limits.templates as readonly string[]).includes(
+      parsed.data.templateId
+    ) &&
     parsed.data.templateId !== existing.template_id
   ) {
     return Response.json(

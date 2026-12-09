@@ -82,9 +82,9 @@ export function AiBulletModal({
       aria-modal="true"
       aria-labelledby="ai-bullet-modal-title"
     >
-      <div className="flex max-h-[88vh] w-full max-w-[600px] flex-col border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
+      <div className="flex max-h-[90dvh] w-full max-w-[600px] flex-col border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
+        <div className="flex shrink-0 items-start justify-between gap-3 bg-[#0E0E0E] px-4 py-3.5 text-[#F5F5F2] sm:px-6 sm:py-4">
           <div>
             <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
               <SparkleIcon className="h-3 w-3" />
@@ -92,7 +92,7 @@ export function AiBulletModal({
             </p>
             <h2
               id="ai-bullet-modal-title"
-              className="mt-1 text-[17px] font-bold tracking-[0.12em] uppercase"
+              className="mt-1 text-[16px] font-bold tracking-[0.1em] uppercase sm:text-[17px] sm:tracking-[0.12em]"
             >
               BULLET GENERATOR &amp; REWRITER
             </h2>
@@ -101,14 +101,14 @@ export function AiBulletModal({
             type="button"
             onClick={onClose}
             aria-label="Close AI assistant"
-            className="inline-flex h-8 w-8 items-center justify-center border border-white/20 text-[#F5F5F2] hover:bg-white hover:text-[#0E0E0E]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-[#F5F5F2] hover:bg-white hover:text-[#0E0E0E] sm:h-8 sm:w-8"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-5 sm:p-6">
           {/* Context strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 border border-[#0E0E0E]/15 bg-[#EFEFEB] px-3.5 py-2.5 font-mono text-[10px] uppercase">
             <span className="text-[#262624]">
@@ -138,7 +138,7 @@ export function AiBulletModal({
             <button
               type="button"
               onClick={() => setMode("rewrite")}
-              className={`py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+              className={`px-1.5 py-2 text-center font-mono text-[9px] font-semibold tracking-[0.08em] uppercase transition-colors sm:text-[10px] sm:tracking-[0.14em] ${
                 mode === "rewrite"
                   ? "bg-[#0E0E0E] text-[#F5F5F2]"
                   : "text-[#52524E] hover:text-[#0E0E0E]"
@@ -149,7 +149,7 @@ export function AiBulletModal({
             <button
               type="button"
               onClick={() => setMode("generate")}
-              className={`py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+              className={`px-1.5 py-2 text-center font-mono text-[9px] font-semibold tracking-[0.08em] uppercase transition-colors sm:text-[10px] sm:tracking-[0.14em] ${
                 mode === "generate"
                   ? "bg-[#0E0E0E] text-[#F5F5F2]"
                   : "text-[#52524E] hover:text-[#0E0E0E]"
@@ -180,7 +180,7 @@ export function AiBulletModal({
                 value={rawNotes}
                 onChange={(e) => setRawNotes(e.target.value)}
                 placeholder='e.g., "Worked on rebuilding our billing checkout pages and made mobile loading much faster"'
-                className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white p-3 text-[13px] leading-relaxed text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
+                className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white p-3 text-[16px] leading-relaxed text-[#0E0E0E] outline-none focus:border-[#0E0E0E] sm:text-[13px]"
               />
               <p className="mt-1.5 font-mono text-[9.5px] text-[#666660]">
                 Metrics never fabricated — missing numbers use editable [X%] placeholders.
@@ -230,7 +230,7 @@ export function AiBulletModal({
                       type="button"
                       disabled={inserted}
                       onClick={() => handleInsertOne(bullet, idx)}
-                      className={`inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 font-mono text-[9.5px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                      className={`inline-flex w-full shrink-0 items-center justify-center gap-1.5 px-3 py-2 font-mono text-[9.5px] font-semibold tracking-[0.14em] uppercase transition-colors sm:w-auto sm:py-1.5 ${
                         inserted
                           ? "border border-[#0E0E0E]/20 bg-[#EFEFEB] text-[#52524E]"
                           : "bg-[#0E0E0E] text-[#F5F5F2] hover:bg-[#2A2A27]"
@@ -247,7 +247,7 @@ export function AiBulletModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-[#0E0E0E]/12 bg-[#EFEFEB] px-6 py-3">
+        <div className="flex shrink-0 justify-end border-t border-[#0E0E0E]/12 bg-[#EFEFEB] px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onClose}

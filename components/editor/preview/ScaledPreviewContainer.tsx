@@ -30,7 +30,7 @@ export function ScaledPreviewContainer({
 }: ScaledPreviewContainerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sheetWrapRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(560);
+  const [containerWidth, setContainerWidth] = useState(320);
   const [sheetHeight, setSheetHeight] = useState(
     PAGE_DIMENSIONS[themeConfig.pageSize].heightPt
   );
@@ -41,9 +41,14 @@ export function ScaledPreviewContainer({
     const el = hostRef.current;
     if (!el) return;
 
+    const initialWidth = el.getBoundingClientRect().width;
+    if (initialWidth > 0) {
+      setContainerWidth(Math.max(160, initialWidth));
+    }
+
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (entry) {
+      if (entry && entry.contentRect.width > 0) {
         setContainerWidth(Math.max(160, entry.contentRect.width));
       }
     });
@@ -58,7 +63,7 @@ export function ScaledPreviewContainer({
 
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (entry) {
+      if (entry && entry.contentRect.height > 0) {
         setSheetHeight(Math.max(page.heightPt, entry.contentRect.height));
       }
     });
@@ -78,6 +83,7 @@ export function ScaledPreviewContainer({
         className="mx-auto overflow-hidden border border-[#0E0E0E]/15 bg-white shadow-[0_22px_50px_-24px_rgba(14,14,14,0.32)]"
         style={{
           width: `${scaledWidth}px`,
+          maxWidth: zoomOverride === null ? "100%" : undefined,
           height: `${scaledHeight}px`,
         }}
       >

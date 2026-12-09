@@ -76,39 +76,39 @@ export default function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#EAEAE6] text-[#0E0E0E]">
       <header className="border-b border-[#0E0E0E]/12 bg-[#EAEAE6]">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-4">
           <Link
             href={ROUTES.home}
-            className="text-[20px] font-bold tracking-[0.22em] text-[#0E0E0E] uppercase"
+            className="whitespace-nowrap text-[17px] font-bold tracking-[0.18em] text-[#0E0E0E] uppercase sm:text-[20px] sm:tracking-[0.22em]"
           >
             {APP_NAME}
           </Link>
           <Link
             href={ROUTES.signUp}
-            className="border-b border-[#0E0E0E] pb-0.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase"
+            className="whitespace-nowrap border-b border-[#0E0E0E] pb-0.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase sm:text-[10.5px] sm:tracking-[0.14em]"
           >
             CREATE ACCOUNT →
           </Link>
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <main className="flex flex-1 items-center justify-center px-4 py-8 sm:py-12">
         {session?.user ? (
           <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] p-8 text-center font-mono text-[11px] tracking-[0.16em] text-[#52524E] uppercase">
             ALREADY SIGNED IN &bull; OPENING WORKSPACE...
           </div>
         ) : (
         <div className="w-full max-w-[440px] border border-[#0E0E0E] bg-[#FDFDFB] shadow-[0_24px_54px_-24px_rgba(14,14,14,0.28)]">
-          <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
+          <div className="border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-5 py-4 text-[#F5F5F2] sm:px-6">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#BDBDB5] uppercase">
               {APP_NAME} &bull; SECURE SIGN IN
             </p>
-            <h1 className="mt-1 text-[20px] font-bold tracking-[0.12em] uppercase">
+            <h1 className="mt-1 text-[18px] font-bold tracking-[0.12em] uppercase sm:text-[20px]">
               SIGN IN TO {APP_NAME}
             </h1>
           </div>
 
-          <div className="p-6 sm:p-8">
+          <div className="p-5 sm:p-8">
             {errorMessage && (
               <div
                 role="alert"
@@ -154,7 +154,7 @@ export default function SignInPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[13.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
+                  className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[16px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E] sm:text-[13.5px]"
                 />
               </div>
 
@@ -173,7 +173,7 @@ export default function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[13.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
+                  className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[16px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E] sm:text-[13.5px]"
                 />
               </div>
 

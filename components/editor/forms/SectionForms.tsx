@@ -15,7 +15,7 @@ import { CloseIcon, SparkleIcon } from "@/components/landing/EditorialIcons";
 import { PlusIcon, TrashIcon } from "@/components/app/AppIcons";
 
 const INPUT_CLASS =
-  "mt-1 w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[13px] text-[#0E0E0E] outline-none transition-colors placeholder:text-[#8A8A84] focus:border-[#0E0E0E] disabled:bg-[#EFEFEB] disabled:text-[#666660]";
+  "mt-1 w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[16px] text-[#0E0E0E] outline-none transition-colors placeholder:text-[#8A8A84] focus:border-[#0E0E0E] disabled:bg-[#EFEFEB] disabled:text-[#666660] sm:text-[13px]";
 const LABEL_CLASS =
   "block font-mono text-[9.5px] tracking-[0.15em] text-[#52524E] uppercase";
 
@@ -317,8 +317,8 @@ export function ExperienceForm({
           key={exp.id}
           className="border border-[#0E0E0E]/15 bg-[#F7F7F5] p-4"
         >
-          <div className="flex items-center justify-between border-b border-[#0E0E0E]/10 pb-2.5">
-            <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
+          <div className="flex items-center justify-between gap-2 border-b border-[#0E0E0E]/10 pb-2.5">
+            <span className="min-w-0 truncate font-mono text-[10px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
               ROLE 0{idx + 1} {exp.company ? `— ${exp.company}` : ""}
             </span>
             <button
@@ -326,7 +326,8 @@ export function ExperienceForm({
               disabled={disabled}
               onClick={() => removeItem(exp.id)}
               title="Remove role"
-              className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] transition-colors hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40"
+              aria-label={`Remove role ${idx + 1}`}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] transition-colors hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40 sm:h-7 sm:w-7"
             >
               <TrashIcon />
             </button>
@@ -444,14 +445,14 @@ export function ExperienceForm({
                   value={bullet}
                   onChange={(e) => updateBullet(exp.id, bIdx, e.target.value)}
                   placeholder="Architected X that reduced Y by Z%..."
-                  className="w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[12.5px] leading-snug text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB]"
+                  className="min-w-0 flex-1 border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[16px] leading-snug text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB] sm:text-[12.5px]"
                 />
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => removeBullet(exp.id, bIdx)}
                   aria-label="Remove bullet"
-                  className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#666660] hover:border-[#991b1b] hover:text-[#991b1b] disabled:opacity-40"
+                  className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#666660] hover:border-[#991b1b] hover:text-[#991b1b] disabled:opacity-40 sm:h-7 sm:w-7"
                 >
                   <CloseIcon className="h-3.5 w-3.5" />
                 </button>
@@ -524,7 +525,7 @@ export function EducationForm({
     <div className="space-y-4">
       {items.map((edu, idx) => (
         <div key={edu.id} className="border border-[#0E0E0E]/15 bg-[#F7F7F5] p-4">
-          <div className="flex items-center justify-between border-b border-[#0E0E0E]/10 pb-2">
+          <div className="flex items-center justify-between gap-2 border-b border-[#0E0E0E]/10 pb-2">
             <span className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
               DEGREE 0{idx + 1}
             </span>
@@ -532,7 +533,8 @@ export function EducationForm({
               type="button"
               disabled={disabled}
               onClick={() => removeItem(edu.id)}
-              className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40"
+              aria-label={`Remove degree ${idx + 1}`}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40 sm:h-7 sm:w-7"
             >
               <TrashIcon />
             </button>
@@ -587,7 +589,7 @@ export function EducationForm({
                 className={INPUT_CLASS}
               />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-3">
               <div>
                 <label className={LABEL_CLASS}>Start</label>
                 <input
@@ -612,7 +614,7 @@ export function EducationForm({
                   className={INPUT_CLASS}
                 />
               </div>
-              <div>
+              <div className="col-span-2 min-[400px]:col-span-1">
                 <label className={LABEL_CLASS}>GPA</label>
                 <input
                   type="text"
@@ -752,13 +754,13 @@ export function SkillsForm({
               }
               onKeyDown={(e) => handleKeyDown(e, group.id)}
               placeholder="Type skill & press Enter (or comma-separated)"
-              className="flex-1 border border-[#0E0E0E]/20 bg-white px-3 py-1.5 text-[12.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB]"
+              className="min-w-0 flex-1 border border-[#0E0E0E]/20 bg-white px-3 py-1.5 text-[16px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB] sm:text-[12.5px]"
             />
             <button
               type="button"
               disabled={disabled}
               onClick={() => addSkillToGroup(group.id)}
-              className="border border-[#0E0E0E] bg-white px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase hover:bg-[#0E0E0E] hover:text-white disabled:opacity-40"
+              className="shrink-0 border border-[#0E0E0E] bg-white px-3.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase hover:bg-[#0E0E0E] hover:text-white disabled:opacity-40 sm:px-3"
             >
               ADD
             </button>
@@ -833,15 +835,16 @@ export function ProjectsForm({
     <div className="space-y-4">
       {items.map((proj, idx) => (
         <div key={proj.id} className="border border-[#0E0E0E]/15 bg-[#F7F7F5] p-4">
-          <div className="flex items-center justify-between border-b border-[#0E0E0E]/10 pb-2">
-            <span className="font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
+          <div className="flex items-center justify-between gap-2 border-b border-[#0E0E0E]/10 pb-2">
+            <span className="min-w-0 truncate font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
               PROJECT 0{idx + 1} {proj.name ? `— ${proj.name}` : ""}
             </span>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onChange(items.filter((p) => p.id !== proj.id))}
-              className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40"
+              aria-label={`Remove project ${idx + 1}`}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#52524E] hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white disabled:opacity-40 sm:h-7 sm:w-7"
             >
               <TrashIcon />
             </button>
@@ -906,7 +909,7 @@ export function ProjectsForm({
           </div>
 
           <div className="mt-4 space-y-2 border-t border-[#0E0E0E]/10 pt-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={LABEL_CLASS}>Project Highlights</span>
               <button
                 type="button"
@@ -935,7 +938,7 @@ export function ProjectsForm({
                   value={b}
                   onChange={(e) => updateBullet(proj.id, bIdx, e.target.value)}
                   placeholder="Shipped an open-source tool adopted by 180+ CI pipelines..."
-                  className="w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[12.5px] leading-snug text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB]"
+                  className="min-w-0 flex-1 border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[16px] leading-snug text-[#0E0E0E] outline-none focus:border-[#0E0E0E] disabled:bg-[#EFEFEB] sm:text-[12.5px]"
                 />
                 <button
                   type="button"
@@ -944,7 +947,8 @@ export function ProjectsForm({
                     const next = proj.bullets.filter((_, i) => i !== bIdx);
                     updateItem(proj.id, { bullets: next.length > 0 ? next : [""] });
                   }}
-                  className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#666660] hover:border-[#991b1b] hover:text-[#991b1b] disabled:opacity-40"
+                  aria-label="Remove project bullet"
+                  className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0E0E0E]/15 text-[#666660] hover:border-[#991b1b] hover:text-[#991b1b] disabled:opacity-40 sm:h-7 sm:w-7"
                 >
                   <CloseIcon className="h-3.5 w-3.5" />
                 </button>

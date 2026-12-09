@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ROUTES } from "@/lib/config/app";
+import { PRICING, ROUTES } from "@/lib/config/app";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { AdminUserSummary } from "@/lib/types/resume";
 import { RESUME_FIELD_LIMITS } from "@/lib/validation/resume";
@@ -224,19 +224,21 @@ export function AdminClient() {
   }
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:py-10">
+    <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#0E0E0E]/12 pb-6 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#0E0E0E]/12 pb-5 sm:flex-row sm:items-end sm:pb-6">
         <div>
           <p className="font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
             ADMINISTRATION &bull; FREE PRO APPROVALS
           </p>
-          <h1 className="mt-1.5 text-[30px] font-extrabold leading-none tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[36px]">
+          <h1 className="mt-1.5 text-[26px] font-extrabold leading-none tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[36px]">
             PRO ACCESS CONSOLE
           </h1>
           <p className="mt-2 max-w-2xl text-[13.5px] text-[#52524E]">
-            Pro is 100% free ($0) and unlocks unlimited resumes, templates, AI
-            generations, and PDF exports once approved by an administrator.
+            Pro is 100% free ($0) and upgrades Free accounts (up to{" "}
+            {PRICING.free.limits.maxResumes} resumes, {PRICING.free.limits.aiUsesPerMonth}{" "}
+            AI uses/mo, all templates &amp; unlimited PDF exports) to unlimited resumes
+            and unlimited AI generations once approved by an administrator.
           </p>
         </div>
 
@@ -244,7 +246,7 @@ export function AdminClient() {
           type="button"
           disabled={loading || refreshing || submittingUserIds.size > 0}
           onClick={() => void handleRefresh()}
-          className="inline-flex w-fit items-center gap-2 border border-[#0E0E0E] bg-[#FDFDFB] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#0E0E0E] hover:text-[#F5F5F2] disabled:opacity-55"
+          className="inline-flex w-full items-center justify-center gap-2 border border-[#0E0E0E] bg-[#FDFDFB] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#0E0E0E] uppercase transition-colors hover:bg-[#0E0E0E] hover:text-[#F5F5F2] disabled:opacity-55 sm:w-fit"
         >
           <span>{refreshing ? "REFRESHING..." : "REFRESH"}</span>
         </button>
@@ -252,15 +254,15 @@ export function AdminClient() {
 
       {/* Status & error banners */}
       {statusBanner && (
-        <div className="mt-6 flex items-center justify-between gap-4 border border-[#0E0E0E] bg-[#0E0E0E] px-5 py-3.5 font-mono text-[10.5px] tracking-[0.12em] text-[#F5F5F2] uppercase">
-          <span className="inline-flex items-center gap-2">
-            <CheckMarkIcon className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-            <span>{statusBanner}</span>
+        <div className="mt-6 flex items-start justify-between gap-3 border border-[#0E0E0E] bg-[#0E0E0E] px-4 py-3.5 font-mono text-[10px] tracking-[0.12em] text-[#F5F5F2] uppercase sm:items-center sm:px-5 sm:text-[10.5px]">
+          <span className="inline-flex min-w-0 items-start gap-2 sm:items-center">
+            <CheckMarkIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400 sm:mt-0" />
+            <span className="min-w-0 break-words">{statusBanner}</span>
           </span>
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="text-white/75 hover:text-white"
+            className="shrink-0 text-white/75 hover:text-white"
             aria-label="Dismiss status message"
           >
             <CloseIcon className="h-4 w-4" />
@@ -271,16 +273,16 @@ export function AdminClient() {
       {errorMessage && (
         <div
           role="alert"
-          className="mt-6 flex items-center justify-between gap-4 border border-[#991b1b] bg-[#991b1b] px-5 py-3.5 font-mono text-[10.5px] tracking-[0.1em] text-white uppercase"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#991b1b] bg-[#991b1b] px-4 py-3.5 font-mono text-[10px] tracking-[0.1em] text-white uppercase sm:px-5 sm:text-[10.5px]"
         >
-          <span className="inline-flex items-center gap-2">
-            <AlertTriangleIcon className="h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
+          <span className="inline-flex min-w-0 items-start gap-2 sm:items-center">
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" />
+            <span className="min-w-0 break-words">{errorMessage}</span>
           </span>
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            className="bg-white px-2.5 py-1 text-[9.5px] font-bold text-[#991b1b]"
+            className="shrink-0 bg-white px-2.5 py-1 text-[9.5px] font-bold text-[#991b1b]"
           >
             DISMISS
           </button>
@@ -288,36 +290,36 @@ export function AdminClient() {
       )}
 
       {/* 4 Metric Cards */}
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5">
-          <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#666660] uppercase">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-3.5 sm:p-5">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-[#666660] uppercase sm:text-[9.5px] sm:tracking-[0.16em]">
             PENDING REQUESTS
           </p>
-          <p className="mt-2 font-mono text-[28px] font-bold leading-none text-[#0E0E0E] tabular-nums">
+          <p className="mt-2 font-mono text-[24px] font-bold leading-none text-[#0E0E0E] tabular-nums sm:text-[28px]">
             {counts.pending}
           </p>
         </div>
-        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5">
-          <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#666660] uppercase">
+        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-3.5 sm:p-5">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-[#666660] uppercase sm:text-[9.5px] sm:tracking-[0.16em]">
             APPROVED PRO
           </p>
-          <p className="mt-2 font-mono text-[28px] font-bold leading-none text-[#0E0E0E] tabular-nums">
+          <p className="mt-2 font-mono text-[24px] font-bold leading-none text-[#0E0E0E] tabular-nums sm:text-[28px]">
             {counts.pro}
           </p>
         </div>
-        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5">
-          <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#666660] uppercase">
+        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-3.5 sm:p-5">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-[#666660] uppercase sm:text-[9.5px] sm:tracking-[0.16em]">
             FREE ACCOUNTS
           </p>
-          <p className="mt-2 font-mono text-[28px] font-bold leading-none text-[#0E0E0E] tabular-nums">
+          <p className="mt-2 font-mono text-[24px] font-bold leading-none text-[#0E0E0E] tabular-nums sm:text-[28px]">
             {counts.free}
           </p>
         </div>
-        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5">
-          <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#666660] uppercase">
+        <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-3.5 sm:p-5">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-[#666660] uppercase sm:text-[9.5px] sm:tracking-[0.16em]">
             REJECTED
           </p>
-          <p className="mt-2 font-mono text-[28px] font-bold leading-none text-[#0E0E0E] tabular-nums">
+          <p className="mt-2 font-mono text-[24px] font-bold leading-none text-[#0E0E0E] tabular-nums sm:text-[28px]">
             {counts.rejected}
           </p>
         </div>
@@ -355,7 +357,7 @@ export function AdminClient() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name, email, or note..."
           aria-label="Search users"
-          className="w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2 text-[12.5px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] sm:w-[280px]"
+          className="w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2 text-[16px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] sm:w-[280px] sm:text-[12.5px]"
         />
       </div>
 
@@ -386,16 +388,16 @@ export function AdminClient() {
             return (
               <article
                 key={account.userId}
-                className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5 sm:p-6"
+                className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-4 sm:p-6"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   {/* Left: Identity & Badges */}
                   <div className="min-w-0 flex-1 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <h2 className="text-[16px] font-bold text-[#0E0E0E]">
                         {account.fullName}
                       </h2>
-                      <span className="font-mono text-[11px] text-[#52524E]">
+                      <span className="break-all font-mono text-[11px] text-[#52524E]">
                         {account.email}
                       </span>
                     </div>
@@ -476,10 +478,10 @@ export function AdminClient() {
                       }
                       placeholder="Optional admin review note..."
                       aria-label={`Review note for ${account.email}`}
-                      className="w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[12px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] disabled:opacity-55"
+                      className="w-full border border-[#0E0E0E]/20 bg-white px-3 py-2 text-[16px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] disabled:opacity-55 sm:text-[12px]"
                     />
 
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex flex-wrap justify-start gap-2 lg:justify-end">
                       {isPending && (
                         <>
                           <button
@@ -488,7 +490,7 @@ export function AdminClient() {
                             onClick={() =>
                               void handleDecision(account, "approve")
                             }
-                            className="bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
+                            className="flex-1 bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55 sm:flex-none sm:py-2"
                           >
                             {isSubmitting ? "SAVING..." : "APPROVE PRO"}
                           </button>
@@ -498,7 +500,7 @@ export function AdminClient() {
                             onClick={() =>
                               void handleDecision(account, "reject")
                             }
-                            className="border border-[#991b1b] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55"
+                            className="flex-1 border border-[#991b1b] bg-white px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55 sm:flex-none sm:py-2"
                           >
                             REJECT
                           </button>
@@ -512,7 +514,7 @@ export function AdminClient() {
                           onClick={() =>
                             void handleDecision(account, "grant")
                           }
-                          className="bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
+                          className="w-full bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55 sm:w-auto sm:py-2"
                         >
                           {isSubmitting ? "SAVING..." : "GRANT PRO"}
                         </button>
@@ -526,14 +528,14 @@ export function AdminClient() {
                             void handleDecision(account, "revoke")
                           }
                           title="Downgrades to Free while preserving all existing resumes read-only"
-                          className="border border-[#991b1b] bg-white px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55"
+                          className="w-full border border-[#991b1b] bg-white px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55 sm:w-auto sm:py-2"
                         >
                           {isSubmitting ? "SAVING..." : "REVOKE PRO"}
                         </button>
                       )}
                     </div>
                     {isPro && (
-                      <p className="text-right font-mono text-[9.5px] text-[#666660]">
+                      <p className="text-left font-mono text-[9.5px] text-[#666660] lg:text-right">
                         Revoking preserves user resumes read-only.
                       </p>
                     )}

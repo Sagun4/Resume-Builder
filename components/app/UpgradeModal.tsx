@@ -20,34 +20,31 @@ const REASON_COPY: Record<
   { eyebrow: string; title: string; detail: string }
 > = {
   resume_limit: {
-    eyebrow: "FREE PLAN LIMIT REACHED",
+    eyebrow: `FREE PLAN LIMIT (${PRICING.free.limits.maxResumes}/${PRICING.free.limits.maxResumes})`,
     title: "UNLOCK UNLIMITED RESUMES",
-    detail:
-      "The Free plan includes 1 active resume. Pro is completely free ($0) — request admin approval to create unlimited role-specific resumes and duplicates.",
+    detail: `The Free plan includes up to ${PRICING.free.limits.maxResumes} active resumes. Pro is completely free ($0) — request admin approval to create unlimited role-specific resumes and duplicates.`,
   },
   pro_template: {
-    eyebrow: "PRO TEMPLATE LOCKED",
-    title: "UNLOCK MODERN & COMPACT",
+    eyebrow: "PRO TEMPLATE ACCESS",
+    title: "ALL TEMPLATES INCLUDED",
     detail:
-      "Standard is included on Free. Request free Pro access (admin approval required) to unlock and export both the Modern and Compact single-column ATS templates.",
+      "Standard, Modern, and Compact single-column ATS templates are all available. Request free Pro access for unlimited resumes and unlimited AI generations.",
   },
   ai_quota: {
-    eyebrow: "MONTHLY AI LIMIT (10/10)",
+    eyebrow: `MONTHLY AI LIMIT (${PRICING.free.limits.aiUsesPerMonth}/${PRICING.free.limits.aiUsesPerMonth})`,
     title: "UNLIMITED AI WRITING",
-    detail:
-      "You've used all 10 Free AI generations this month. Request free Pro access for unlimited bullet rewrites, summaries, and job-description keyword scans.",
+    detail: `You've used all ${PRICING.free.limits.aiUsesPerMonth} Free AI generations this month. Request free Pro access for unlimited bullet rewrites, summaries, and job-description keyword scans.`,
   },
   print_quota: {
-    eyebrow: "MONTHLY PRINT LIMIT (2/2)",
+    eyebrow: "PDF PRINT EXPORTS",
     title: "UNLIMITED PDF PRINT OPENS",
     detail:
-      "You've used both Free PDF print-dialog opens this month. Request free Pro access for unlimited US Letter & A4 print-to-PDF sessions.",
+      "US Letter & A4 print-to-PDF exports are unlimited on both Free and Pro plans.",
   },
   read_only_resume: {
     eyebrow: "READ-ONLY RESUME PRESERVATION",
     title: "EDIT ALL YOUR RESUMES",
-    detail:
-      "Your extra resumes are safely preserved on the Free plan. Request free Pro access (admin approval required) to resume editing every copy.",
+    detail: `Your ${PRICING.free.limits.maxResumes} most recently updated resumes stay editable and extra resumes are safely preserved on the Free plan. Request free Pro access (admin approval required) to resume editing every copy.`,
   },
 };
 
@@ -109,16 +106,16 @@ export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
       aria-modal="true"
       aria-labelledby="upgrade-modal-title"
     >
-      <div className="w-full max-w-[500px] border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
+      <div className="flex max-h-[90dvh] w-full max-w-[500px] flex-col border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
         {/* Top dark header */}
-        <div className="flex items-start justify-between bg-[#0E0E0E] px-6 py-5 text-[#F5F5F2]">
+        <div className="flex shrink-0 items-start justify-between gap-3 bg-[#0E0E0E] px-4 py-4 text-[#F5F5F2] sm:px-6 sm:py-5">
           <div>
             <p className="font-mono text-[10px] tracking-[0.2em] text-[#BDBDB5] uppercase">
               {copy.eyebrow}
             </p>
             <h2
               id="upgrade-modal-title"
-              className="mt-1.5 text-[20px] font-bold tracking-[0.1em] uppercase"
+              className="mt-1.5 text-[18px] font-bold tracking-[0.1em] uppercase sm:text-[20px]"
             >
               {copy.title}
             </h2>
@@ -127,20 +124,20 @@ export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close Pro access modal"
-            className="inline-flex h-8 w-8 items-center justify-center border border-white/20 text-[#F5F5F2] transition-colors hover:bg-white hover:text-[#0E0E0E]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-[#F5F5F2] transition-colors hover:bg-white hover:text-[#0E0E0E] sm:h-8 sm:w-8"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           <p className="text-[13.5px] leading-[1.65] text-[#454540]">
             {copy.detail}
           </p>
 
-          <div className="mt-5 border border-[#0E0E0E]/15 bg-[#EFEFEB] p-4">
-            <div className="flex items-baseline justify-between border-b border-[#0E0E0E]/12 pb-3">
+          <div className="mt-5 border border-[#0E0E0E]/15 bg-[#EFEFEB] p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#0E0E0E]/12 pb-3">
               <span className="text-[13px] font-bold tracking-[0.14em] uppercase">
                 {APP_NAME} PRO
               </span>
@@ -205,19 +202,19 @@ export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2.5">
+              <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleWithdraw()}
-                  className="border border-[#991b1b] bg-white px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55"
+                  className="w-full border border-[#991b1b] bg-white px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#991b1b] uppercase transition-colors hover:bg-[#991b1b] hover:text-white disabled:opacity-55 sm:w-auto"
                 >
                   {submitting ? "WITHDRAWING..." : "WITHDRAW REQUEST"}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="bg-[#0E0E0E] px-5 py-2.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+                  className="w-full bg-[#0E0E0E] px-5 py-2.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:w-auto"
                 >
                   CLOSE
                 </button>
@@ -251,23 +248,23 @@ export function UpgradeModal({ open, reason, onClose }: UpgradeModalProps) {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Add an optional note for the admin..."
-                  className="mt-1.5 w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2 text-[13px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E]"
+                  className="mt-1.5 w-full border border-[#0E0E0E]/20 bg-white px-3.5 py-2 text-[16px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] sm:text-[13px]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5">
+              <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={onClose}
-                  className="border border-[#0E0E0E]/25 px-4 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E]"
+                  className="w-full border border-[#0E0E0E]/25 px-4 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E] sm:w-auto"
                 >
                   CANCEL
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55"
+                  className="w-full bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] disabled:opacity-55 sm:w-auto"
                 >
                   {submitting ? "SUBMITTING..." : "REQUEST FREE PRO"}
                 </button>

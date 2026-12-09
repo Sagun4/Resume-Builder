@@ -331,25 +331,25 @@ export function TemplateGallerySection() {
       aria-label="ATS-safe resume templates"
       className="bg-[#F7F7F5] text-[#0E0E0E]"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 lg:py-24">
         {/* Section Header Bar — GAZU "BEST OF GAZU / VIEW ALL" Counterpart + Live Theme Controls */}
-        <div className="flex flex-col justify-between gap-6 border-b border-[#0E0E0E]/12 pb-6 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-5 border-b border-[#0E0E0E]/12 pb-6 sm:gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono text-[10.5px] tracking-[0.22em] text-[#666660] uppercase">
               SINGLE-COLUMN COLLECTION
             </p>
-            <h2 className="mt-2 text-[26px] font-bold tracking-[0.08em] text-[#0E0E0E] uppercase sm:text-[32px]">
+            <h2 className="mt-2 text-[24px] font-bold tracking-[0.08em] text-[#0E0E0E] uppercase sm:text-[32px]">
               ATS-SAFE TEMPLATES
             </h2>
           </div>
 
           {/* Live Accent Swatch + US Letter/A4 Switcher */}
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center gap-3.5 sm:gap-5">
             <div className="flex items-center gap-2.5">
               <span className="font-mono text-[10px] tracking-[0.14em] text-[#52524E] uppercase">
                 ACCENT
               </span>
-              <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Template accent color">
+              <div className="flex items-center gap-2 sm:gap-1.5" role="radiogroup" aria-label="Template accent color">
                 {ACCENT_COLORS.map((color) => {
                   const active = accentColor === color.hex;
                   return (
@@ -361,7 +361,7 @@ export function TemplateGallerySection() {
                       aria-label={`Accent color ${color.name}`}
                       title={color.name}
                       onClick={() => setAccentColor(color.hex)}
-                      className={`h-5 w-5 rounded-full transition-transform ${
+                      className={`h-6 w-6 rounded-full transition-transform sm:h-5 sm:w-5 ${
                         active
                           ? "scale-110 ring-2 ring-[#0E0E0E] ring-offset-2 ring-offset-[#F7F7F5]"
                           : "opacity-80 hover:opacity-100"
@@ -404,7 +404,7 @@ export function TemplateGallerySection() {
           {TEMPLATE_DEFINITIONS.map((template) => (
             <article key={template.id} className="group flex flex-col">
               {/* Studio Backdrop Card Container matching GAZU Gallery Grid */}
-              <div className="relative flex min-h-[420px] items-center justify-center overflow-hidden bg-[#EAEAE6] px-6 py-9 transition-colors group-hover:bg-[#E4E4DF]">
+              <div className="relative flex min-h-[350px] items-center justify-center overflow-hidden bg-[#EAEAE6] px-4 py-7 transition-colors group-hover:bg-[#E4E4DF] sm:min-h-[420px] sm:px-6 sm:py-9">
                 {/* Top-right circular tier badge (GAZU top-right circular corner badge motif) */}
                 <span
                   className={`absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full font-mono text-[9px] font-bold tracking-[0.1em] uppercase shadow-sm ${
@@ -449,7 +449,7 @@ export function TemplateGallerySection() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#0E0E0E]/10 pt-4">
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#0E0E0E]/10 pt-4">
                   <span className="text-[11px] text-[#666660]">{template.bestFor}</span>
                   <AuthAwareLink
                     href={`${ROUTES.signUp}?template=${template.id}`}

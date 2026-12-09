@@ -52,8 +52,9 @@ export function KineticHeroStage({
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [scanScore, setScanScore] = useState(96);
 
-  // Subtle pointer parallax for sculptural depth across collage planes
+  // Subtle pointer parallax for sculptural depth across collage planes (desktop/mouse only)
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
@@ -93,7 +94,8 @@ export function KineticHeroStage({
       aria-label="Animated ICRAFTCV resume engineering showcase"
     >
       {/* Main Kinetic Stage Frame — positioned directly over the monumental ICRAFTCV letters */}
-      <div className="relative h-[470px] w-[320px] sm:h-[535px] sm:w-[385px] lg:h-[565px] lg:w-[415px]">
+      <div className="relative flex h-[410px] w-full items-center justify-center min-[360px]:h-[445px] min-[400px]:h-[470px] sm:h-[535px] lg:h-[565px]">
+      <div className="relative h-[470px] w-[320px] shrink-0 origin-center scale-[0.86] min-[360px]:scale-[0.94] min-[400px]:scale-100 sm:h-[535px] sm:w-[385px] lg:h-[565px] lg:w-[415px]">
         {/* Architectural floor shadow (grounding the monolith like the reference figure) */}
         <div
           className="pointer-events-none absolute -bottom-5 left-1/2 h-9 w-[74%] -translate-x-1/2 rounded-[100%] bg-[#0E0E0E]/18 blur-xl transition-transform duration-700"
@@ -744,7 +746,7 @@ export function KineticHeroStage({
           >
             <div className="flex items-center justify-between border-b border-[#0E0E0E]/20 pb-1 font-mono text-[6px] tracking-[0.14em] uppercase">
               <span className="font-bold text-[#0E0E0E]">MODERN</span>
-              <span className="bg-[#0E0E0E] px-1 text-white">PRO</span>
+              <span className="text-[#767670]">FREE</span>
             </div>
             <div className="mt-2 flex gap-1.5">
               <div className="w-[3px] shrink-0 bg-[#1d4ed8]" />
@@ -798,19 +800,24 @@ export function KineticHeroStage({
           </div>
         )}
       </div>
+      </div>
 
       {/* Minimal Swiss Editorial Kinetic Reel Controller (01 / 02 / 03 + Play/Pause) */}
-      <div className="relative z-30 mt-5 flex items-center gap-2 border border-[#0E0E0E]/16 bg-[#F5F5F2]/88 px-2.5 py-1.5 backdrop-blur-sm">
+      <div className="relative z-30 mt-4 flex max-w-full flex-wrap items-center justify-center gap-1.5 border border-[#0E0E0E]/16 bg-[#F5F5F2]/92 px-2 py-1.5 backdrop-blur-sm sm:mt-5 sm:flex-nowrap sm:gap-2 sm:px-2.5">
         <button
           type="button"
           onClick={onTogglePlay}
           aria-label={isPlaying ? "Pause hero animation" : "Play hero animation"}
-          className="inline-flex h-6 w-6 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:bg-[#0E0E0E] hover:text-white"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:bg-[#0E0E0E] hover:text-white sm:h-6 sm:w-6"
         >
           {isPlaying ? <PauseIcon /> : <PlayIcon />}
         </button>
 
-        <div className="flex items-center gap-1" role="tablist" aria-label="Animation acts">
+        <div
+          className="flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap"
+          role="tablist"
+          aria-label="Animation acts"
+        >
           {HERO_ACTS.map((act) => {
             const selected = act.index === activeAct;
             return (
@@ -820,7 +827,7 @@ export function KineticHeroStage({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onSelectAct(act.index)}
-                className={`relative overflow-hidden px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase transition-colors ${
+                className={`relative overflow-hidden whitespace-nowrap px-2 py-1.5 font-mono text-[9px] tracking-[0.08em] uppercase transition-colors sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-[0.14em] ${
                   selected
                     ? "bg-[#0E0E0E] text-[#F5F5F2]"
                     : "text-[#0E0E0E]/65 hover:bg-[#0E0E0E]/8 hover:text-[#0E0E0E]"
@@ -842,7 +849,7 @@ export function KineticHeroStage({
         </div>
       </div>
 
-      <p className="mt-2 font-mono text-[10px] tracking-[0.12em] text-[#52524E] uppercase">
+      <p className="mt-2 px-2 text-center font-mono text-[9.5px] tracking-[0.12em] text-[#52524E] uppercase sm:text-[10px]">
         {HERO_ACTS[activeAct].caption}
       </p>
     </div>

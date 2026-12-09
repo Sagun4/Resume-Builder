@@ -137,24 +137,24 @@ export function FeaturePillarStrip() {
       aria-label="Core capabilities"
       className="bg-[#0E0E0E] text-[#F5F5F2]"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:py-14">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8 lg:gap-12">
+      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-12 lg:py-14">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-8 lg:gap-12">
           {PILLARS.map((pillar) => (
             <div
               key={pillar.id}
-              className="group flex items-center gap-5 sm:gap-6"
+              className="group flex items-start gap-4 sm:items-center sm:gap-6"
             >
               <PillarMiniature kind={pillar.visual} />
-              <div className="flex flex-col">
-                <h2 className="text-[15px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <h2 className="text-[14px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase sm:text-[15px]">
                   {pillar.title}
                 </h2>
-                <p className="mt-2 max-w-[260px] text-[12.5px] leading-[1.6] text-[#AEAEA6]">
+                <p className="mt-2 text-[12.5px] leading-[1.6] text-[#AEAEA6] sm:max-w-[260px]">
                   {pillar.description}
                 </p>
                 <a
                   href={pillar.href}
-                  className="mt-4 inline-flex w-fit items-center gap-2 border-b border-white/60 pb-1 text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-all group-hover:border-white group-hover:gap-3"
+                  className="mt-3.5 inline-flex w-fit items-center gap-2 border-b border-white/60 pb-1 text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-all group-hover:border-white group-hover:gap-3 sm:mt-4"
                 >
                   <span>{pillar.cta}</span>
                   <ArrowRightIcon className="h-3 w-3" />

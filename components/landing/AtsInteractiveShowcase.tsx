@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ROUTES } from "@/lib/config/app";
+import { PRICING, ROUTES } from "@/lib/config/app";
 import { AuthAwareLink } from "./AuthAwareLink";
 import { ArrowRightIcon, CheckMarkIcon, SparkleIcon } from "./EditorialIcons";
 
@@ -106,25 +106,25 @@ export function AtsInteractiveShowcase() {
       aria-label="Live ATS Score and AI Writing Studio"
       className="bg-[#CECEC9] text-[#0E0E0E]"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:py-24">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 lg:py-24">
+        <div className="grid grid-cols-1 items-center gap-10 sm:gap-12 lg:grid-cols-12 lg:gap-10">
           {/* LEFT EDITORIAL COPY — GAZU "NEW SEASON / NEW VIBES" Counterpart */}
           <div className="lg:col-span-5">
             <p className="text-[11px] font-medium tracking-[0.26em] text-[#0E0E0E]/75 uppercase">
               REAL-TIME DIAGNOSTICS
             </p>
-            <h2 className="mt-4 text-[44px] font-extrabold leading-[0.94] tracking-[-0.025em] text-[#0E0E0E] uppercase sm:text-[56px] lg:text-[64px]">
+            <h2 className="mt-3 text-[36px] font-extrabold leading-[0.94] tracking-[-0.025em] text-[#0E0E0E] uppercase sm:mt-4 sm:text-[54px] lg:text-[64px]">
               BEAT THE
               <br />
               FILTERS
             </h2>
-            <p className="mt-5 max-w-[400px] text-[14.5px] leading-[1.68] text-[#333330]">
+            <p className="mt-4 max-w-[400px] text-[14px] leading-[1.68] text-[#333330] sm:mt-5 sm:text-[14.5px]">
               Every keystroke updates a deterministic 0–100 ATS score across contact
               completeness, strong action verbs, measurable metrics, cached job keywords,
               and 1-page fit.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-5">
+            <div className="mt-6 flex flex-col items-start gap-3.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
               <AuthAwareLink
                 href={ROUTES.signUp}
                 authedHref={ROUTES.dashboard}
@@ -134,38 +134,38 @@ export function AtsInteractiveShowcase() {
                     <ArrowRightIcon className="h-3.5 w-3.5" />
                   </>
                 }
-                className="inline-flex items-center gap-2.5 bg-[#0E0E0E] px-7 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+                className="inline-flex w-full items-center justify-center gap-2.5 bg-[#0E0E0E] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:w-auto sm:px-7"
               >
                 <span>LAUNCH FREE EDITOR</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </AuthAwareLink>
-              <span className="font-mono text-[10.5px] tracking-[0.14em] text-[#3C3C38] uppercase">
-                10 FREE AI USES / MONTH
+              <span className="font-mono text-[10px] tracking-[0.14em] text-[#3C3C38] uppercase sm:text-[10.5px]">
+                {PRICING.free.limits.aiUsesPerMonth} FREE AI USES / MONTH
               </span>
             </div>
 
-            <div className="mt-10 grid grid-cols-3 gap-4 border-t border-[#0E0E0E]/18 pt-6">
+            <div className="mt-8 grid grid-cols-3 gap-3 border-t border-[#0E0E0E]/18 pt-5 sm:mt-10 sm:gap-4 sm:pt-6">
               <div>
-                <p className="font-mono text-[20px] font-bold tracking-tight text-[#0E0E0E]">
+                <p className="font-mono text-[17px] font-bold tracking-tight text-[#0E0E0E] sm:text-[20px]">
                   0–100
                 </p>
-                <p className="mt-1 text-[10px] tracking-[0.14em] text-[#454540] uppercase">
+                <p className="mt-1 text-[9px] tracking-[0.1em] text-[#454540] uppercase sm:text-[10px] sm:tracking-[0.14em]">
                   INSTANT SCORE
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[20px] font-bold tracking-tight text-[#0E0E0E]">
+                <p className="font-mono text-[17px] font-bold tracking-tight text-[#0E0E0E] sm:text-[20px]">
                   150+
                 </p>
-                <p className="mt-1 text-[10px] tracking-[0.14em] text-[#454540] uppercase">
+                <p className="mt-1 text-[9px] tracking-[0.1em] text-[#454540] uppercase sm:text-[10px] sm:tracking-[0.14em]">
                   ACTION VERBS
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[20px] font-bold tracking-tight text-[#0E0E0E]">
+                <p className="font-mono text-[17px] font-bold tracking-tight text-[#0E0E0E] sm:text-[20px]">
                   0ms
                 </p>
-                <p className="mt-1 text-[10px] tracking-[0.14em] text-[#454540] uppercase">
+                <p className="mt-1 text-[9px] tracking-[0.1em] text-[#454540] uppercase sm:text-[10px] sm:tracking-[0.14em]">
                   SCORING LAG
                 </p>
               </div>
@@ -176,14 +176,18 @@ export function AtsInteractiveShowcase() {
           <div className="lg:col-span-7">
             <div className="border border-[#0E0E0E] bg-[#F7F7F5] shadow-[0_28px_60px_-28px_rgba(14,14,14,0.34)]">
               {/* Top Mode Switcher Bar */}
-              <div className="flex flex-wrap items-center justify-between border-b border-[#0E0E0E]/15 bg-[#EFEFEB] px-4 py-3 sm:px-6">
-                <div className="flex items-center gap-1.5" role="tablist" aria-label="Interactive demo mode">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0E0E0E]/15 bg-[#EFEFEB] p-2.5 sm:px-6 sm:py-3">
+                <div
+                  className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center"
+                  role="tablist"
+                  aria-label="Interactive demo mode"
+                >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={mode === "ai"}
                     onClick={() => setMode("ai")}
-                    className={`px-3 py-1.5 font-mono text-[10.5px] tracking-[0.14em] uppercase transition-colors ${
+                    className={`px-2 py-2 text-center font-mono text-[9.5px] leading-tight tracking-[0.08em] uppercase transition-colors sm:px-3 sm:py-1.5 sm:text-[10.5px] sm:tracking-[0.14em] ${
                       mode === "ai"
                         ? "bg-[#0E0E0E] text-[#F5F5F2]"
                         : "text-[#0E0E0E]/70 hover:bg-[#0E0E0E]/8 hover:text-[#0E0E0E]"
@@ -196,7 +200,7 @@ export function AtsInteractiveShowcase() {
                     role="tab"
                     aria-selected={mode === "jd"}
                     onClick={() => setMode("jd")}
-                    className={`px-3 py-1.5 font-mono text-[10.5px] tracking-[0.14em] uppercase transition-colors ${
+                    className={`px-2 py-2 text-center font-mono text-[9.5px] leading-tight tracking-[0.08em] uppercase transition-colors sm:px-3 sm:py-1.5 sm:text-[10.5px] sm:tracking-[0.14em] ${
                       mode === "jd"
                         ? "bg-[#0E0E0E] text-[#F5F5F2]"
                         : "text-[#0E0E0E]/70 hover:bg-[#0E0E0E]/8 hover:text-[#0E0E0E]"
@@ -211,7 +215,7 @@ export function AtsInteractiveShowcase() {
               </div>
 
               {/* Persistent Live Deterministic ATS Score Header */}
-              <div className="grid grid-cols-1 items-center gap-5 border-b border-[#0E0E0E]/12 px-5 py-5 sm:grid-cols-12 sm:px-6">
+              <div className="grid grid-cols-1 items-center gap-5 border-b border-[#0E0E0E]/12 px-4 py-4 sm:grid-cols-12 sm:px-6 sm:py-5">
                 <div className="flex items-center gap-4 sm:col-span-5">
                   <div className="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center">
                     <svg viewBox="0 0 74 74" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -261,7 +265,7 @@ export function AtsInteractiveShowcase() {
                 </div>
 
                 {/* 4-Pillar Deterministic Breakdown (plan.md Section 5.1) */}
-                <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 sm:col-span-7">
+                <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 min-[380px]:grid-cols-2 sm:col-span-7">
                   {[
                     { label: "Contact", value: contactPts, max: 20 },
                     { label: "Verbs & Metrics", value: bulletPts, max: 30 },
@@ -287,7 +291,7 @@ export function AtsInteractiveShowcase() {
               </div>
 
               {/* TAB BODY */}
-              <div className="p-5 sm:p-6">
+              <div className="p-4 sm:p-6">
                 {mode === "ai" ? (
                   <div>
                     {/* Preset Role Switcher */}
@@ -393,7 +397,7 @@ export function AtsInteractiveShowcase() {
                       <button
                         type="button"
                         onClick={() => setIsRewritten((prev) => !prev)}
-                        className="inline-flex items-center gap-2 bg-[#0E0E0E] px-4 py-2 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+                        className="inline-flex w-full items-center justify-center gap-2 bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:w-auto sm:py-2"
                       >
                         <SparkleIcon className="h-3.5 w-3.5" />
                         <span>
@@ -453,7 +457,7 @@ export function AtsInteractiveShowcase() {
                       })}
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-[#0E0E0E]/12 pt-3.5 font-mono text-[10px] tracking-[0.1em] text-[#52524E] uppercase">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#0E0E0E]/12 pt-3.5 font-mono text-[10px] tracking-[0.1em] text-[#52524E] uppercase">
                       <span>
                         {totalKeywords - matchedCount === 0
                           ? "ALL EXTRACTED JD KEYWORDS MATCHED"

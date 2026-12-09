@@ -74,7 +74,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
     id: "modern",
     name: "Modern",
     edition: "EDITION 02",
-    tier: "pro",
+    tier: "free",
     tagline:
       "Architectural left accent bar, bold typographic cadence, and inline category skills.",
     bestFor: "Software engineering, design systems & tech leadership",
@@ -84,7 +84,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
     id: "compact",
     name: "Compact",
     edition: "EDITION 03",
-    tier: "pro",
+    tier: "free",
     tagline:
       "Tighter vertical rhythm and inline role/company metadata built to hold dense careers on one page.",
     bestFor: "Senior engineers, finance & multi-project portfolios",

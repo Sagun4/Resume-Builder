@@ -32,16 +32,16 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F2] text-[#0E0E0E]">
       <header className="sticky top-0 z-30 border-b border-[#0E0E0E]/12 bg-[#EAEAE6]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-4">
           <Link
             href={ROUTES.home}
-            className="text-[18px] font-bold tracking-[0.22em] uppercase"
+            className="whitespace-nowrap text-[16px] font-bold tracking-[0.18em] uppercase sm:text-[18px] sm:tracking-[0.22em]"
           >
             {APP_NAME}
           </Link>
           <nav
             aria-label="Legal navigation"
-            className="flex items-center gap-5 font-mono text-[10.5px] tracking-[0.14em] uppercase"
+            className="flex shrink-0 items-center gap-3.5 font-mono text-[10px] tracking-[0.12em] uppercase sm:gap-5 sm:text-[10.5px] sm:tracking-[0.14em]"
           >
             <Link
               href={ROUTES.privacy}
@@ -59,13 +59,13 @@ export default function TermsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-12 sm:px-8 lg:py-16">
+      <main className="mx-auto max-w-5xl px-4 py-9 sm:px-8 sm:py-12 lg:py-16">
         {/* Title & Document Meta */}
-        <div className="border-b border-[#0E0E0E]/15 pb-8">
+        <div className="border-b border-[#0E0E0E]/15 pb-7 sm:pb-8">
           <p className="font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
             LEGAL DOCUMENTATION &bull; {APP_NAME}
           </p>
-          <h1 className="mt-2 text-[32px] font-extrabold leading-none tracking-[-0.02em] uppercase sm:text-[42px]">
+          <h1 className="mt-2 text-[28px] font-extrabold leading-none tracking-[-0.02em] uppercase sm:text-[42px]">
             Terms of Service
           </h1>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.12em] text-[#52524E] uppercase">
@@ -85,7 +85,7 @@ export default function TermsPage() {
         {/* Table of Contents */}
         <nav
           aria-label="Terms of Service sections"
-          className="mt-8 border border-[#0E0E0E]/15 bg-[#FDFDFB] p-6"
+          className="mt-8 border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 sm:p-6"
         >
           <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#52524E] uppercase">
             TABLE OF CONTENTS
@@ -155,9 +155,9 @@ export default function TermsPage() {
                 color, margin density, and US Letter or A4 page sizing.
               </li>
               <li>
-                Three single-column templates: <strong>Standard</strong> (available on
-                Free and Pro), and <strong>Modern</strong> and <strong>Compact</strong>{" "}
-                (available on Pro).
+                Three single-column templates: <strong>Standard</strong>,{" "}
+                <strong>Modern</strong>, and <strong>Compact</strong> (all included on
+                both Free and Pro).
               </li>
               <li>
                 Live deterministic 0–100 ATS heuristic scoring and job-description keyword
@@ -219,7 +219,7 @@ export default function TermsPage() {
             </p>
 
             <div className="overflow-x-auto border border-[#0E0E0E]/16 bg-[#FDFDFB]">
-              <table className="w-full border-collapse text-left text-[12.5px]">
+              <table className="w-full min-w-[520px] border-collapse text-left text-[12.5px]">
                 <thead>
                   <tr className="border-b border-[#0E0E0E]/15 bg-[#EFEFEB] font-mono text-[10px] tracking-[0.14em] text-[#0E0E0E] uppercase">
                     <th className="px-4 py-3">Entitlement</th>
@@ -233,13 +233,13 @@ export default function TermsPage() {
                       Active Resumes
                     </td>
                     <td className="px-4 py-2.5">
-                      {PRICING.free.limits.maxResumes} active resume
+                      Up to {PRICING.free.limits.maxResumes} active resumes &amp; duplicates
                     </td>
                     <td className="px-4 py-2.5">Unlimited resumes &amp; duplicates</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 font-medium text-[#0E0E0E]">Templates</td>
-                    <td className="px-4 py-2.5">Standard only</td>
+                    <td className="px-4 py-2.5">Standard, Modern &amp; Compact</td>
                     <td className="px-4 py-2.5">Standard, Modern &amp; Compact</td>
                   </tr>
                   <tr>
@@ -256,7 +256,9 @@ export default function TermsPage() {
                       PDF Print-Dialog Opens
                     </td>
                     <td className="px-4 py-2.5">
-                      {PRICING.free.limits.printDialogOpensPerMonth} / UTC calendar month
+                      {Number.isFinite(PRICING.free.limits.printDialogOpensPerMonth)
+                        ? `${PRICING.free.limits.printDialogOpensPerMonth} / UTC calendar month`
+                        : "Unlimited"}
                     </td>
                     <td className="px-4 py-2.5">Unlimited</td>
                   </tr>
@@ -275,10 +277,10 @@ export default function TermsPage() {
             <p>
               <strong>Read-Only Preservation on Revocation:</strong> If Pro access is
               revoked and your account returns to the Free plan, your existing resumes are
-              preserved rather than deleted. Your most recently updated resume remains
-              editable, while additional resumes remain viewable in read-only mode.
-              Resumes using the Modern or Compact template must be switched to Standard to
-              open the PDF print dialog while on the Free plan.
+              preserved rather than deleted. Your {PRICING.free.limits.maxResumes} most
+              recently updated resumes remain editable, while any additional resumes beyond
+              that limit remain viewable in read-only mode. All three templates and
+              unlimited PDF print exports remain available on Free.
             </p>
           </section>
 
@@ -525,7 +527,7 @@ export default function TermsPage() {
               Questions about these Terms, Pro access decisions, or account deletion may
               be directed to:
             </p>
-            <div className="border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 font-mono text-[11.5px] leading-[1.8] text-[#262624]">
+            <div className="break-words border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 font-mono text-[11px] leading-[1.8] text-[#262624] sm:text-[11.5px]">
               <p>OPERATOR: {APP_NAME} (SAGUN PAUDEL)</p>
               <p>
                 EMAIL:{" "}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { calculateAtsScore } from "@/lib/ats/scorer";
-import { ROUTES } from "@/lib/config/app";
+import { PRICING, ROUTES } from "@/lib/config/app";
 import {
   useWorkspace,
   type EntitlementBlockReason,
@@ -82,7 +82,7 @@ export function DashboardClient() {
   }, [resumes, query]);
 
   const hasReadOnlyResumes =
-    user.plan === "free" && resumes.length > 1;
+    user.plan === "free" && resumes.length > PRICING.free.limits.maxResumes;
 
   const handleNewResumeClick = () => {
     if (!canCreateResume) {
@@ -129,31 +129,31 @@ export function DashboardClient() {
   };
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:py-10">
+    <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
       {/* Top Editorial Workspace Header */}
-      <div className="flex flex-col justify-between gap-6 border-b border-[#0E0E0E]/12 pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#0E0E0E]/12 pb-5 sm:flex-row sm:items-end sm:gap-6 sm:pb-6">
+        <div className="min-w-0">
+          <p className="truncate font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
             WORKSPACE &bull; {user.fullName.toUpperCase()}
           </p>
-          <h1 className="mt-1.5 text-[30px] font-extrabold leading-none tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[36px]">
+          <h1 className="mt-1.5 text-[26px] font-extrabold leading-none tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[36px]">
             YOUR RESUMES
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search resumes or target roles..."
             aria-label="Search resumes"
-            className="w-full border border-[#0E0E0E]/20 bg-[#FDFDFB] px-3.5 py-2.5 text-[12.5px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] sm:w-[240px]"
+            className="w-full border border-[#0E0E0E]/20 bg-[#FDFDFB] px-3.5 py-2.5 text-[16px] text-[#0E0E0E] outline-none placeholder:text-[#767670] focus:border-[#0E0E0E] sm:w-[240px] sm:text-[12.5px]"
           />
           <button
             type="button"
             onClick={handleNewResumeClick}
-            className="inline-flex items-center gap-2 bg-[#0E0E0E] px-5 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+            className="inline-flex w-full items-center justify-center gap-2 bg-[#0E0E0E] px-5 py-3 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:w-auto sm:py-2.5"
           >
             <PlusIcon className="h-3.5 w-3.5" />
             <span>NEW RESUME</span>
@@ -191,9 +191,9 @@ export function DashboardClient() {
                 FREE PLAN ACTIVE &mdash; EXTRA RESUMES PRESERVED READ-ONLY
               </p>
               <p className="mt-1 text-[12.5px] text-[#C8C8C0]">
-                Your most recently updated resume remains editable. Extra resumes are safely
-                preserved and never deleted. Request free Pro access or remove extras to
-                unlock full editing.
+                Your {PRICING.free.limits.maxResumes} most recently updated resumes remain
+                editable. Extra resumes are safely preserved and never deleted. Request
+                free Pro access or remove extras to unlock full editing.
               </p>
             </div>
           </div>
@@ -270,10 +270,10 @@ export function DashboardClient() {
                 {/* Live Scaled Preview Thumbnail */}
                 <Link
                   href={`/resumes/${resume.id}`}
-                  className="relative block h-[310px] overflow-hidden border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-6 pt-5 transition-colors group-hover:bg-[#E3E3DE]"
+                  className="relative block h-[285px] overflow-hidden border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-4 pt-5 transition-colors group-hover:bg-[#E3E3DE] sm:h-[310px] sm:px-6"
                 >
                   {/* Top floating pills */}
-                  <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-1.5">
+                  <div className="absolute left-3 top-3 z-10 flex max-w-[60%] flex-wrap items-center gap-1.5 sm:left-3.5 sm:top-3.5">
                     <span className="border border-[#0E0E0E]/15 bg-[#FDFDFB]/95 px-2 py-0.5 font-mono text-[9px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
                       {resume.templateId}
                     </span>
@@ -285,7 +285,7 @@ export function DashboardClient() {
                   </div>
 
                   {/* Top-right Live ATS Score Pill */}
-                  <div className="absolute right-3.5 top-3.5 z-10 flex items-baseline gap-0.5 bg-[#0E0E0E] px-2.5 py-1 font-mono text-[#F5F5F2] shadow-sm">
+                  <div className="absolute right-3 top-3 z-10 flex items-baseline gap-0.5 bg-[#0E0E0E] px-2.5 py-1 font-mono text-[#F5F5F2] shadow-sm sm:right-3.5 sm:top-3.5">
                     <span className="text-[12px] font-bold tabular-nums">
                       {ats.totalScore}
                     </span>
@@ -343,7 +343,7 @@ export function DashboardClient() {
                   <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#0E0E0E]/10 pt-4">
                     <Link
                       href={`/resumes/${resume.id}`}
-                      className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+                      className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:py-2"
                     >
                       <EditPencilIcon className="h-3 w-3" />
                       <span>{readOnly ? "VIEW" : "OPEN EDITOR"}</span>
@@ -354,7 +354,7 @@ export function DashboardClient() {
                         type="button"
                         onClick={() => handleDuplicateClick(resume)}
                         title="Duplicate resume for a new role"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:border-[#0E0E0E] hover:bg-[#EFEFEB]"
+                        className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:border-[#0E0E0E] hover:bg-[#EFEFEB] sm:h-8 sm:w-8"
                       >
                         <CopyIcon />
                       </button>
@@ -362,7 +362,7 @@ export function DashboardClient() {
                         type="button"
                         onClick={() => setDeleteTarget(resume)}
                         title="Delete resume"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white"
+                        className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E0E]/20 text-[#0E0E0E] transition-colors hover:border-[#991b1b] hover:bg-[#991b1b] hover:text-white sm:h-8 sm:w-8"
                       >
                         <TrashIcon />
                       </button>
@@ -380,7 +380,7 @@ export function DashboardClient() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreated={(id) => router.push(`/resumes/${id}`)}
-        onProRequired={() => setUpgradeReason("pro_template")}
+        onProRequired={(reason) => setUpgradeReason(reason)}
       />
 
       <DuplicateResumeModal
@@ -396,7 +396,7 @@ export function DashboardClient() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-[420px] border border-[#0E0E0E] bg-[#FDFDFB] p-6 text-[#0E0E0E] shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-[420px] overflow-y-auto border border-[#0E0E0E] bg-[#FDFDFB] p-5 text-[#0E0E0E] shadow-2xl sm:p-6">
             <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#991b1b] uppercase">
               CONFIRM DELETION
             </p>
@@ -407,18 +407,18 @@ export function DashboardClient() {
               Permanently remove <strong className="text-[#0E0E0E]">{deleteTarget.title}</strong>{" "}
               from your workspace. This action cannot be undone.
             </p>
-            <div className="mt-6 flex justify-end gap-2.5">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="border border-[#0E0E0E]/25 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E]"
+                className="w-full border border-[#0E0E0E]/25 px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E] sm:w-auto sm:py-2"
               >
                 CANCEL
               </button>
               <button
                 type="button"
                 onClick={handleDeleteConfirm}
-                className="bg-[#991b1b] px-5 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase hover:bg-[#7f1d1d]"
+                className="w-full bg-[#991b1b] px-5 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase hover:bg-[#7f1d1d] sm:w-auto sm:py-2"
               >
                 DELETE RESUME
               </button>

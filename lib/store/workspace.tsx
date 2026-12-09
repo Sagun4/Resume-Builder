@@ -457,21 +457,33 @@ export function WorkspaceProvider({
     activeMonthUtc,
   ]);
 
-  const editableResumeId = useMemo(() => {
-    if (user.plan === "pro" || resumes.length === 0) return null;
+  const editableResumeIds = useMemo(() => {
+    if (
+      user.plan === "pro" ||
+      resumes.length <= PRICING.free.limits.maxResumes
+    ) {
+      return null;
+    }
     const sorted = [...resumes].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     );
-    return sorted[0]?.id ?? null;
+    return new Set(
+      sorted.slice(0, PRICING.free.limits.maxResumes).map((r) => r.id)
+    );
   }, [user.plan, resumes]);
+
+  const editableResumeId = useMemo(() => {
+    if (!editableResumeIds) return null;
+    return editableResumeIds.values().next().value ?? null;
+  }, [editableResumeIds]);
 
   const isResumeReadOnly = useCallback(
     (id: string) => {
       if (user.plan === "pro") return false;
-      if (resumes.length <= 1) return false;
-      return editableResumeId !== null && id !== editableResumeId;
+      if (resumes.length <= PRICING.free.limits.maxResumes) return false;
+      return editableResumeIds !== null && !editableResumeIds.has(id);
     },
-    [user.plan, resumes.length, editableResumeId]
+    [user.plan, resumes.length, editableResumeIds]
   );
 
   const canCreateResume =
@@ -480,7 +492,9 @@ export function WorkspaceProvider({
   const canUseTemplate = useCallback(
     (templateId: TemplateId) => {
       if (user.plan === "pro") return true;
-      return templateId === "standard";
+      return (PRICING.free.limits.templates as readonly TemplateId[]).includes(
+        templateId
+      );
     },
     [user.plan]
   );
@@ -491,7 +505,8 @@ export function WorkspaceProvider({
       : Math.max(0, PRICING.free.limits.aiUsesPerMonth - usage.aiUsesThisMonth);
 
   const remainingPrintDialogOpens =
-    user.plan === "pro"
+    user.plan === "pro" ||
+    !Number.isFinite(PRICING.free.limits.printDialogOpensPerMonth)
       ? Infinity
       : Math.max(
           0,
@@ -992,7 +1007,7 @@ export function WorkspaceProvider({
     (
       templateId: TemplateId
     ): { ok: true } | { ok: false; reason: "pro_template" | "print_quota" } => {
-      if (user.plan === "free" && templateId !== "standard") {
+      if (!canUseTemplate(templateId)) {
         return { ok: false, reason: "pro_template" };
       }
       // Recheck live UTC month so crossing midnight UTC never falsely blocks before the server checks
@@ -1003,6 +1018,7 @@ export function WorkspaceProvider({
       }
       if (
         user.plan === "free" &&
+        Number.isFinite(PRICING.free.limits.printDialogOpensPerMonth) &&
         usage.printDialogOpensThisMonth >=
           PRICING.free.limits.printDialogOpensPerMonth
       ) {
@@ -1010,7 +1026,7 @@ export function WorkspaceProvider({
       }
       return { ok: true };
     },
-    [user.plan, activeMonthUtc, usage.printDialogOpensThisMonth]
+    [canUseTemplate, user.plan, activeMonthUtc, usage.printDialogOpensThisMonth]
   );
 
   const consumePrintDialogQuota = useCallback(

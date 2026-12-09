@@ -70,7 +70,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       return {
         ok: false as const,
         status: 403,
-        error: "Free plan allows 1 resume",
+        error: `Free plan allows up to ${PRICING.free.limits.maxResumes} resumes`,
         reason: "resume_limit" as const,
       };
     }

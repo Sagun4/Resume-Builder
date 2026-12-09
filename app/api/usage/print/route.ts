@@ -45,7 +45,12 @@ export async function POST(request: Request) {
       .for("update");
 
     const plan = profile?.plan ?? "free";
-    if (plan === "free" && parsed.data.templateId !== "standard") {
+    if (
+      plan === "free" &&
+      !(PRICING.free.limits.templates as readonly string[]).includes(
+        parsed.data.templateId
+      )
+    ) {
       return {
         ok: false as const,
         status: 403,
@@ -68,6 +73,7 @@ export async function POST(request: Request) {
     const used = Number(usageRow?.used ?? 0);
     if (
       plan === "free" &&
+      Number.isFinite(PRICING.free.limits.printDialogOpensPerMonth) &&
       used >= PRICING.free.limits.printDialogOpensPerMonth
     ) {
       return {

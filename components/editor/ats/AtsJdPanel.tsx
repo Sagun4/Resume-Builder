@@ -106,7 +106,7 @@ export function AtsJdPanel({
       </div>
 
       {/* Scrollable panel body */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+      <div className="flex-1 overflow-y-auto p-4 pb-24 sm:p-5 lg:pb-5">
         {tab === "ats" ? (
           <div className="space-y-5">
             {/* Score ring card */}
@@ -273,7 +273,7 @@ export function AtsJdPanel({
             </div>
 
             {/* Target Job Inputs */}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className="block font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
                   Target Role
@@ -287,7 +287,7 @@ export function AtsJdPanel({
                     onChangeTargetJob({ ...targetJob, jobTitle: e.target.value })
                   }
                   placeholder="Senior Product Engineer"
-                  className="mt-1 w-full border border-[#0E0E0E]/20 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#0E0E0E]"
+                  className="mt-1 w-full border border-[#0E0E0E]/20 bg-white px-2.5 py-2 text-[16px] outline-none focus:border-[#0E0E0E] sm:py-1.5 sm:text-[12.5px]"
                 />
               </div>
               <div>
@@ -303,7 +303,7 @@ export function AtsJdPanel({
                     onChangeTargetJob({ ...targetJob, company: e.target.value })
                   }
                   placeholder="Linearity Labs"
-                  className="mt-1 w-full border border-[#0E0E0E]/20 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#0E0E0E]"
+                  className="mt-1 w-full border border-[#0E0E0E]/20 bg-white px-2.5 py-2 text-[16px] outline-none focus:border-[#0E0E0E] sm:py-1.5 sm:text-[12.5px]"
                 />
               </div>
             </div>
@@ -333,7 +333,7 @@ export function AtsJdPanel({
                   onChangeTargetJob({ ...targetJob, description: e.target.value })
                 }
                 placeholder="Paste the job posting here to extract high-signal keywords..."
-                className={`mt-1 w-full border bg-white p-2.5 text-[12px] leading-relaxed outline-none ${
+                className={`mt-1 w-full border bg-white p-2.5 text-[16px] leading-relaxed outline-none sm:text-[12px] ${
                   targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
                     ? "border-[#991b1b] focus:border-[#991b1b]"
                     : "border-[#0E0E0E]/20 focus:border-[#0E0E0E]"
@@ -352,7 +352,7 @@ export function AtsJdPanel({
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span className="font-mono text-[9.5px] text-[#666660] uppercase">
                 {user.plan === "pro"
                   ? "PRO • UNLIMITED"
@@ -367,7 +367,7 @@ export function AtsJdPanel({
                   targetJob.description.length > RESUME_FIELD_LIMITS.jobDescription
                 }
                 onClick={handleAnalyzeJd}
-                className="inline-flex items-center gap-1.5 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-45"
+                className="inline-flex w-full items-center justify-center gap-1.5 bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-45 sm:w-auto sm:py-2"
               >
                 <SparkleIcon className="h-3 w-3" />
                 <span>{analyzing ? "EXTRACTING..." : "ANALYZE JD"}</span>

@@ -8,19 +8,19 @@ export function MarketingFooter() {
     <footer className="bg-[#0E0E0E] text-[#F5F5F2]">
       {/* High-Contrast Closing Editorial CTA Band */}
       <div className="border-b border-white/12">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-end lg:py-20">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-7 px-4 py-12 sm:gap-8 sm:px-8 sm:py-16 lg:flex-row lg:items-end lg:py-20">
           <div>
-            <p className="font-mono text-[10.5px] tracking-[0.24em] text-[#9E9E96] uppercase">
+            <p className="font-mono text-[10px] tracking-[0.24em] text-[#9E9E96] uppercase sm:text-[10.5px]">
               READY IN MINUTES
             </p>
-            <h2 className="mt-3 max-w-2xl text-[34px] font-extrabold leading-[0.98] tracking-[-0.025em] text-[#F5F5F2] uppercase sm:text-[48px]">
+            <h2 className="mt-3 max-w-2xl text-[28px] font-extrabold leading-[0.98] tracking-[-0.025em] text-[#F5F5F2] uppercase sm:text-[48px]">
               ONE CLEAN PAGE.
               <br />
               ZERO PARSER TRAPS.
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex w-full flex-col items-start gap-4 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
             <AuthAwareLink
               href={ROUTES.signUp}
               authedHref={ROUTES.dashboard}
@@ -30,7 +30,7 @@ export function MarketingFooter() {
                   <ArrowRightIcon className="h-3.5 w-3.5" />
                 </>
               }
-              className="inline-flex items-center gap-2.5 bg-[#F5F5F2] px-8 py-4 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white"
+              className="inline-flex w-full items-center justify-center gap-2.5 bg-[#F5F5F2] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#0E0E0E] uppercase transition-colors hover:bg-white sm:w-auto sm:px-8 sm:py-4"
             >
               <span>CREATE FREE RESUME</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -48,12 +48,12 @@ export function MarketingFooter() {
       </div>
 
       {/* Minimal Architectural Footer */}
-      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8">
-        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+      <div className="mx-auto max-w-[1440px] px-4 py-9 sm:px-8 sm:py-10">
+        <div className="flex flex-col justify-between gap-7 md:flex-row md:items-center md:gap-8">
           <div>
             <Link
               href={ROUTES.home}
-              className="text-[20px] font-bold tracking-[0.22em] text-white uppercase"
+              className="text-[19px] font-bold tracking-[0.22em] text-white uppercase sm:text-[20px]"
             >
               {APP_NAME}
             </Link>
@@ -63,23 +63,23 @@ export function MarketingFooter() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-x-8 gap-y-3 text-[11px] tracking-[0.16em] text-[#C8C8C0] uppercase">
-            <a href="#features" className="transition-colors hover:text-white">
+          <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-[11px] tracking-[0.16em] text-[#C8C8C0] uppercase sm:gap-x-8 sm:gap-y-3">
+            <a href="#features" className="py-0.5 transition-colors hover:text-white">
               Features
             </a>
-            <a href="#ats-studio" className="transition-colors hover:text-white">
+            <a href="#ats-studio" className="py-0.5 transition-colors hover:text-white">
               ATS Studio
             </a>
-            <a href="#templates" className="transition-colors hover:text-white">
+            <a href="#templates" className="py-0.5 transition-colors hover:text-white">
               Templates
             </a>
-            <a href="#pricing" className="transition-colors hover:text-white">
+            <a href="#pricing" className="py-0.5 transition-colors hover:text-white">
               Pricing
             </a>
-            <Link href={ROUTES.privacy} className="transition-colors hover:text-white">
+            <Link href={ROUTES.privacy} className="py-0.5 transition-colors hover:text-white">
               Privacy
             </Link>
-            <Link href={ROUTES.terms} className="transition-colors hover:text-white">
+            <Link href={ROUTES.terms} className="py-0.5 transition-colors hover:text-white">
               Terms
             </Link>
           </div>

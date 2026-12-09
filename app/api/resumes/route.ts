@@ -85,12 +85,17 @@ export async function POST(request: Request) {
       return {
         ok: false as const,
         status: 403,
-        error: "Free plan allows 1 resume",
+        error: `Free plan allows up to ${PRICING.free.limits.maxResumes} resumes`,
         reason: "resume_limit" as const,
       };
     }
 
-    if (plan === "free" && parsed.data.templateId !== "standard") {
+    if (
+      plan === "free" &&
+      !(PRICING.free.limits.templates as readonly string[]).includes(
+        parsed.data.templateId
+      )
+    ) {
       return {
         ok: false as const,
         status: 403,

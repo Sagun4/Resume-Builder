@@ -9,28 +9,29 @@ export function PricingSection() {
       aria-label="Free and Pro pricing plans"
       className="border-t border-[#0E0E0E]/10 bg-[#EAEAE6] text-[#0E0E0E]"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:py-24">
+      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 lg:py-24">
         {/* Editorial Centered Header */}
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-[10.5px] tracking-[0.24em] text-[#52524E] uppercase">
+          <p className="font-mono text-[10px] tracking-[0.22em] text-[#52524E] uppercase sm:text-[10.5px] sm:tracking-[0.24em]">
             SIMPLE TIERS &bull; NO HIDDEN FEES
           </p>
-          <h2 className="mt-3 text-[34px] font-extrabold leading-[1.02] tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[44px]">
+          <h2 className="mt-3 text-[28px] font-extrabold leading-[1.04] tracking-[-0.02em] text-[#0E0E0E] uppercase sm:text-[44px]">
             START FREE. TAILOR WITHOUT LIMITS.
           </h2>
-          <p className="mt-4 text-[14.5px] leading-[1.65] text-[#52524E]">
-            Build, score, and export your core ATS resume on Free. Request free Pro access
-            when you&apos;re actively applying and need role-specific duplicates, all 3
-            templates, and unlimited AI &amp; PDF exports.
+          <p className="mt-4 text-[14px] leading-[1.65] text-[#52524E] sm:text-[14.5px]">
+            Get every Pro feature — all 3 templates, unlimited PDF exports, up to{" "}
+            {PRICING.free.limits.maxResumes} resumes, and{" "}
+            {PRICING.free.limits.aiUsesPerMonth} AI uses/month — included on Free. Request
+            free Pro access anytime for unlimited resumes and unlimited AI generations.
           </p>
         </div>
 
         {/* Two Stark High-Contrast Architectural Pricing Cards */}
-        <div className="mx-auto mt-12 grid max-w-[980px] grid-cols-1 gap-7 md:grid-cols-2">
+        <div className="mx-auto mt-10 grid max-w-[980px] grid-cols-1 gap-6 sm:mt-12 sm:gap-7 md:grid-cols-2">
           {/* FREE PLAN */}
-          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#FDFDFB] p-7 sm:p-9">
+          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#FDFDFB] p-5 sm:p-9">
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#52524E] uppercase">
                   {PRICING.free.badge}
                 </span>
@@ -88,9 +89,9 @@ export function PricingSection() {
           </div>
 
           {/* PRO PLAN ($0 / Free with Admin Approval) */}
-          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#0E0E0E] p-7 text-[#F5F5F2] shadow-[0_28px_60px_-24px_rgba(14,14,14,0.45)] sm:p-9">
+          <div className="flex flex-col justify-between border border-[#0E0E0E] bg-[#0E0E0E] p-5 text-[#F5F5F2] shadow-[0_28px_60px_-24px_rgba(14,14,14,0.45)] sm:p-9">
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#BDBDB5] uppercase">
                   {PRICING.pro.badge}
                 </span>

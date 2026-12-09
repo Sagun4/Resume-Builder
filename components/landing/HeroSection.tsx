@@ -65,7 +65,7 @@ export function HeroSection() {
       {/* Monumental Edge-to-Edge Background Wordmark (GAZU signature behind central subject!) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 z-0 flex -translate-y-[54%] items-center justify-center overflow-hidden px-2 select-none"
+        className="pointer-events-none absolute inset-x-0 top-[210px] z-0 flex -translate-y-1/2 items-center justify-center overflow-hidden px-2 select-none sm:top-[270px] lg:top-1/2 lg:-translate-y-[54%]"
       >
         <span className="whitespace-nowrap text-center text-[18vw] font-extrabold leading-[0.84] tracking-[-0.035em] text-[#0E0E0E] uppercase sm:text-[16.8vw] xl:text-[15.6vw]">
           {APP_NAME}
@@ -73,8 +73,8 @@ export function HeroSection() {
       </div>
 
       {/* Main Architectural Editorial Grid */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-14 pt-8 sm:px-8 sm:pb-16 sm:pt-10 lg:min-h-[700px] lg:pb-16 lg:pt-12">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-4">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-10 lg:min-h-[700px] lg:pb-16 lg:pt-12">
+        <div className="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-4">
           {/* LEFT EDITORIAL RAIL (Top statement + Bottom CTA pair — matching GAZU reference!) */}
           <div className="order-2 flex flex-col justify-between lg:order-1 lg:col-span-3 lg:h-[580px]">
             {/* Top-left stacked editorial micro-statement */}
@@ -105,12 +105,12 @@ export function HeroSection() {
             </div>
 
             {/* Bottom-left sharp architectural CTA pair */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-6 lg:mt-0 lg:justify-start">
+            <div className="mt-6 flex flex-col items-center justify-center gap-4 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:gap-6 lg:mt-0 lg:justify-start">
               <AuthAwareLink
                 href={ROUTES.signUp}
                 authedHref={ROUTES.dashboard}
                 authedChildren="OPEN WORKSPACE"
-                className="inline-flex items-center justify-center bg-[#0E0E0E] px-7 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-all duration-200 hover:bg-[#2A2A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E0E0E]"
+                className="inline-flex w-full items-center justify-center bg-[#0E0E0E] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#F5F5F2] uppercase transition-all duration-200 hover:bg-[#2A2A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E0E0E] min-[420px]:w-auto sm:px-7"
               >
                 BUILD FREE RESUME
               </AuthAwareLink>
@@ -120,6 +120,15 @@ export function HeroSection() {
               >
                 EXPLORE TEMPLATES
               </a>
+            </div>
+
+            {/* Compact mobile editorial spec strip */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-[#0E0E0E]/12 pt-4 font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase lg:hidden">
+              <span>ZERO PARSER TRAPS</span>
+              <span aria-hidden="true">&bull;</span>
+              <span>3 TEMPLATES</span>
+              <span aria-hidden="true">&bull;</span>
+              <span>US LETTER &amp; A4</span>
             </div>
           </div>
 

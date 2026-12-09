@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { calculateAtsScore } from "@/lib/ats/scorer";
-import { ROUTES } from "@/lib/config/app";
+import { PRICING, ROUTES } from "@/lib/config/app";
 import {
   useWorkspace,
   type EntitlementBlockReason,
@@ -18,9 +18,11 @@ import {
   AlertTriangleIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  EditPencilIcon,
   EyeIcon,
   EyeOffIcon,
 } from "@/components/app/AppIcons";
+import { ScanTargetIcon } from "@/components/landing/EditorialIcons";
 import { UpgradeModal } from "@/components/app/UpgradeModal";
 import { PageContentSkeleton } from "@/components/app/WorkspaceSkeleton";
 import { AiBulletModal } from "./ai/AiBulletModal";
@@ -353,10 +355,14 @@ function ResumeEditorLoaded({
   const handleJumpToSection = (section: ActiveSectionKey) => {
     setOpenSections((prev) => ({ ...prev, [section]: true }));
     setMobileTab("edit");
-    const el = document.getElementById(`editor-section-${section}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(`editor-section-${section}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    });
   };
 
   const handleQuickAddSkill = (skill: string) => {
@@ -438,7 +444,10 @@ function ResumeEditorLoaded({
   };
 
   const hasDowngradedProTemplate =
-    userPlan === "free" && draft.templateId !== "standard";
+    userPlan === "free" &&
+    !(PRICING.free.limits.templates as readonly string[]).includes(
+      draft.templateId
+    );
 
   const zoomOverride =
     zoomMode === "fit" ? null : zoomMode === "75" ? 0.75 : 1.0;
@@ -539,50 +548,26 @@ function ResumeEditorLoaded({
         </div>
       )}
 
-      {/* Mobile / Tablet 3-Tab Switcher (< lg) */}
-      <div className="no-print grid grid-cols-3 border-b border-[#0E0E0E]/15 bg-[#EAEAE6] p-1 lg:hidden">
-        {(
-          [
-            { id: "edit", label: "EDIT" },
-            { id: "preview", label: "PREVIEW" },
-            { id: "ats", label: `ATS (${ats.totalScore})` },
-          ] as Array<{ id: MobileTab; label: string }>
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobileTab(tab.id)}
-            className={`py-2 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase ${
-              mobileTab === tab.id
-                ? "bg-[#0E0E0E] text-[#F5F5F2]"
-                : "text-[#52524E]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
       {/* MAIN SPLIT-SCREEN WORKSPACE */}
       <div className="no-print mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 lg:overflow-hidden">
         {/* LEFT PANE: Structured 6-Section Editor */}
         <div
-          className={`w-full overflow-y-auto border-r border-[#0E0E0E]/12 bg-[#F5F5F2] p-4 sm:p-5 lg:block lg:h-full lg:w-[460px] lg:shrink-0 xl:w-[510px] ${
+          className={`w-full overflow-y-auto bg-[#F5F5F2] p-3.5 sm:p-5 lg:block lg:h-full lg:w-[460px] lg:shrink-0 lg:border-r lg:border-[#0E0E0E]/12 xl:w-[510px] ${
             mobileTab === "edit" ? "block" : "hidden"
           }`}
         >
-          <div className="space-y-3.5 pb-12">
+          <div className="space-y-3.5 pb-24 lg:pb-12">
             {/* 1. Pinned Contact Info Section */}
             <section
               id="editor-section-contact"
-              className="border border-[#0E0E0E]/18 bg-[#FDFDFB]"
+              className="scroll-mt-24 border border-[#0E0E0E]/18 bg-[#FDFDFB]"
             >
               <button
                 type="button"
                 onClick={() => toggleSectionOpen("contact")}
-                className="flex w-full items-center justify-between px-4 py-3 text-left"
+                className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left sm:px-4"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
                   <span className="font-mono text-[9.5px] text-[#767670]">00</span>
                   <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
                     CONTACT INFO
@@ -591,11 +576,13 @@ function ResumeEditorLoaded({
                     PINNED
                   </span>
                 </div>
-                {openSections.contact ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                <span className="shrink-0">
+                  {openSections.contact ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                </span>
               </button>
 
               {openSections.contact && (
-                <div className="border-t border-[#0E0E0E]/10 p-4">
+                <div className="border-t border-[#0E0E0E]/10 p-3.5 sm:p-4">
                   <ContactForm
                     value={draft.content.contact}
                     disabled={readOnly}
@@ -617,38 +604,39 @@ function ResumeEditorLoaded({
                 <section
                   key={sec.id}
                   id={`editor-section-${sec.id}`}
-                  className={`border transition-opacity ${
+                  className={`scroll-mt-24 border transition-opacity ${
                     sec.visible
                       ? "border-[#0E0E0E]/18 bg-[#FDFDFB]"
                       : "border-dashed border-[#0E0E0E]/20 bg-[#EFEFEB]/70 opacity-70"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3">
                     <button
                       type="button"
                       onClick={() => toggleSectionOpen(sec.id)}
-                      className="flex flex-1 items-center gap-2.5 text-left"
+                      className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left sm:gap-2.5"
                     >
-                      <span className="font-mono text-[9.5px] text-[#767670]">
+                      <span className="shrink-0 font-mono text-[9.5px] text-[#767670]">
                         0{idx + 1}
                       </span>
-                      <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#0E0E0E] uppercase">
+                      <span className="truncate font-mono text-[11px] font-bold tracking-[0.12em] text-[#0E0E0E] uppercase sm:tracking-[0.14em]">
                         {SECTION_LABELS[sec.id]}
                       </span>
                       {!sec.visible && (
-                        <span className="font-mono text-[8.5px] tracking-[0.1em] text-[#767670] uppercase">
+                        <span className="shrink-0 font-mono text-[8.5px] tracking-[0.1em] text-[#767670] uppercase">
                           (HIDDEN)
                         </span>
                       )}
                     </button>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         disabled={readOnly || idx === 0}
                         onClick={() => moveSection(idx, -1)}
                         title="Move section up"
-                        className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30"
+                        aria-label={`Move ${SECTION_LABELS[sec.id]} up`}
+                        className="inline-flex h-8 w-8 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30 sm:h-7 sm:w-7"
                       >
                         <ChevronUpIcon className="h-3 w-3" />
                       </button>
@@ -657,7 +645,8 @@ function ResumeEditorLoaded({
                         disabled={readOnly || idx === draft.sectionConfig.length - 1}
                         onClick={() => moveSection(idx, 1)}
                         title="Move section down"
-                        className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30"
+                        aria-label={`Move ${SECTION_LABELS[sec.id]} down`}
+                        className="inline-flex h-8 w-8 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30 sm:h-7 sm:w-7"
                       >
                         <ChevronDownIcon className="h-3 w-3" />
                       </button>
@@ -666,7 +655,8 @@ function ResumeEditorLoaded({
                         disabled={readOnly}
                         onClick={() => toggleSectionVisibility(sec.id)}
                         title={sec.visible ? "Hide section" : "Show section"}
-                        className="inline-flex h-7 w-7 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30"
+                        aria-label={sec.visible ? `Hide ${SECTION_LABELS[sec.id]}` : `Show ${SECTION_LABELS[sec.id]}`}
+                        className="inline-flex h-8 w-8 items-center justify-center border border-[#0E0E0E]/15 text-[#0E0E0E] hover:bg-[#EFEFEB] disabled:opacity-30 sm:h-7 sm:w-7"
                       >
                         {sec.visible ? (
                           <EyeIcon className="h-3.5 w-3.5" />
@@ -678,7 +668,7 @@ function ResumeEditorLoaded({
                   </div>
 
                   {isOpen && (
-                    <div className="border-t border-[#0E0E0E]/10 p-4">
+                    <div className="border-t border-[#0E0E0E]/10 p-3.5 sm:p-4">
                       {sec.id === "summary" && (
                         <SummaryForm
                           content={draft.content}
@@ -766,9 +756,10 @@ function ResumeEditorLoaded({
           }`}
         >
           {/* Preview Sub-toolbar */}
-          <div className="flex shrink-0 items-center justify-between border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-5 py-2.5">
-            <span className="font-mono text-[9.5px] tracking-[0.14em] text-[#52524E] uppercase">
-              LIVE PREVIEW &bull; {draft.templateId} &bull;{" "}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#0E0E0E]/10 bg-[#EAEAE6] px-3.5 py-2.5 sm:px-5">
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#52524E] uppercase sm:tracking-[0.14em]">
+              <span className="hidden sm:inline">LIVE PREVIEW &bull; </span>
+              {draft.templateId} &bull;{" "}
               {draft.themeConfig.pageSize === "LETTER" ? "US LETTER" : "A4"}
             </span>
             <div className="flex items-center gap-1 border border-[#0E0E0E]/20 bg-[#FDFDFB] p-0.5">
@@ -777,7 +768,7 @@ function ResumeEditorLoaded({
                   key={z}
                   type="button"
                   onClick={() => setZoomMode(z)}
-                  className={`px-2 py-0.5 font-mono text-[9px] uppercase ${
+                  className={`px-2.5 py-1 font-mono text-[9px] uppercase sm:px-2 sm:py-0.5 ${
                     zoomMode === z
                       ? "bg-[#0E0E0E] text-white"
                       : "text-[#52524E] hover:text-[#0E0E0E]"
@@ -789,7 +780,7 @@ function ResumeEditorLoaded({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-auto p-5 sm:p-8">
+          <div className="min-h-0 flex-1 overflow-auto p-3 pb-24 sm:p-8 lg:pb-8">
             <ScaledPreviewContainer
               templateId={draft.templateId}
               themeConfig={draft.themeConfig}
@@ -804,7 +795,7 @@ function ResumeEditorLoaded({
 
         {/* FAR-RIGHT PANE: Live ATS Score & JD Matcher Inspector */}
         <aside
-          className={`w-full border-l border-[#0E0E0E]/15 bg-[#FDFDFB] lg:h-full lg:w-[340px] lg:shrink-0 lg:overflow-hidden xl:w-[370px] ${
+          className={`w-full bg-[#FDFDFB] lg:h-full lg:w-[340px] lg:shrink-0 lg:overflow-hidden lg:border-l lg:border-[#0E0E0E]/15 xl:w-[370px] ${
             mobileTab === "ats"
               ? "block"
               : atsOpenDesktop
@@ -827,6 +818,42 @@ function ResumeEditorLoaded({
         </aside>
       </div>
 
+      {/* Persistent Mobile / Tablet Bottom Navigation Bar (< lg) */}
+      <nav
+        aria-label="Editor views"
+        className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#0E0E0E]/20 bg-[#FDFDFB]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(14,14,14,0.2)] backdrop-blur-md lg:hidden"
+      >
+        {(
+          [
+            { id: "edit", label: "EDIT", Icon: EditPencilIcon },
+            { id: "preview", label: "PREVIEW", Icon: EyeIcon },
+            { id: "ats", label: `ATS (${ats.totalScore})`, Icon: ScanTargetIcon },
+          ] as Array<{
+            id: MobileTab;
+            label: string;
+            Icon: typeof EditPencilIcon;
+          }>
+        ).map(({ id, label, Icon }) => {
+          const active = mobileTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setMobileTab(id)}
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 font-mono text-[9.5px] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                active
+                  ? "bg-[#0E0E0E] text-[#F5F5F2]"
+                  : "text-[#52524E] hover:bg-[#EFEFEB] hover:text-[#0E0E0E]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Dedicated Unscaled Print-Only Portal for Clean PDF Export */}
       <div className="resume-print-portal hidden">
         <style media="print">{`@page { size: ${
@@ -845,7 +872,7 @@ function ResumeEditorLoaded({
       {toastMessage && (
         <div
           role="status"
-          className="no-print fixed bottom-5 right-5 z-50 border border-[#0E0E0E] bg-[#0E0E0E] px-4 py-3 font-mono text-[10.5px] tracking-[0.12em] text-[#F5F5F2] uppercase shadow-2xl"
+          className="no-print fixed inset-x-3 bottom-16 z-50 border border-[#0E0E0E] bg-[#0E0E0E] px-4 py-3 text-center font-mono text-[10px] tracking-[0.12em] text-[#F5F5F2] uppercase shadow-2xl sm:inset-x-auto sm:right-5 sm:max-w-md sm:text-left sm:text-[10.5px] lg:bottom-5"
         >
           {toastMessage}
         </div>

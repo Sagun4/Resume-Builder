@@ -19,7 +19,9 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
   const aiRatio = isPro
     ? 100
     : Math.min(100, (usage.aiUsesThisMonth / PRICING.free.limits.aiUsesPerMonth) * 100);
-  const printRatio = isPro
+  const isUnlimitedPrints =
+    isPro || !Number.isFinite(PRICING.free.limits.printDialogOpensPerMonth);
+  const printRatio = isUnlimitedPrints
     ? 100
     : Math.min(
         100,
@@ -29,14 +31,14 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
       );
 
   return (
-    <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-5 sm:p-6">
+    <div className="border border-[#0E0E0E]/16 bg-[#FDFDFB] p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 border-b border-[#0E0E0E]/10 pb-4 sm:flex-row sm:items-center">
         <div>
           <p className="font-mono text-[9.5px] tracking-[0.2em] text-[#666660] uppercase">
             MONTHLY QUOTA (UTC)
           </p>
-          <div className="mt-1 flex items-center gap-2.5">
-            <h2 className="text-[16px] font-bold tracking-[0.12em] text-[#0E0E0E] uppercase">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h2 className="text-[15px] font-bold tracking-[0.12em] text-[#0E0E0E] uppercase sm:text-[16px]">
               {isPro ? "PRO UNLIMITED" : "FREE PLAN USAGE"}
             </h2>
             <span
@@ -57,7 +59,7 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
           <button
             type="button"
             onClick={onOpenUpgrade}
-            className="inline-flex w-fit items-center gap-2 bg-[#0E0E0E] px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27]"
+            className="inline-flex w-full items-center justify-center gap-2 bg-[#0E0E0E] px-4 py-2.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase transition-colors hover:bg-[#2A2A27] sm:w-fit sm:py-2"
           >
             <span>
               {isPending ? "VIEW PENDING REQUEST" : "REQUEST FREE PRO"}
@@ -87,7 +89,7 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
           <p className="mt-1.5 text-[11px] text-[#666660]">
             {isPro
               ? "Unlimited job-specific duplicates"
-              : "Request free Pro for unlimited role copies"}
+              : `Up to ${PRICING.free.limits.maxResumes} resumes • Request Pro for unlimited`}
           </p>
         </div>
 
@@ -117,7 +119,7 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
           <div className="flex items-baseline justify-between font-mono text-[10px] tracking-[0.12em] uppercase">
             <span className="text-[#52524E]">PDF PRINT OPENS</span>
             <span className="font-bold text-[#0E0E0E] tabular-nums">
-              {isPro
+              {isUnlimitedPrints
                 ? `${usage.printDialogOpensThisMonth} / ∞`
                 : `${usage.printDialogOpensThisMonth} / ${PRICING.free.limits.printDialogOpensPerMonth}`}
             </span>
@@ -129,7 +131,9 @@ export function UsageMeterCard({ onOpenUpgrade }: UsageMeterCardProps) {
             />
           </div>
           <p className="mt-1.5 text-[11px] text-[#666660]">
-            Counts each US Letter &amp; A4 print-dialog open
+            {isUnlimitedPrints
+              ? "Unlimited US Letter & A4 print-to-PDF opens"
+              : "Counts each US Letter & A4 print-dialog open"}
           </p>
         </div>
       </div>

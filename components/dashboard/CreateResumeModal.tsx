@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { TEMPLATE_DEFINITIONS, type TemplateId } from "@/lib/templates/tokens";
-import { useWorkspace } from "@/lib/store/workspace";
+import { useWorkspace, type EntitlementBlockReason } from "@/lib/store/workspace";
 import { CloseIcon } from "@/components/landing/EditorialIcons";
 import { LockIcon } from "@/components/app/AppIcons";
 
@@ -10,7 +10,7 @@ interface CreateResumeModalProps {
   open: boolean;
   onClose: () => void;
   onCreated: (resumeId: string) => void;
-  onProRequired: () => void;
+  onProRequired: (reason: EntitlementBlockReason) => void;
 }
 
 export function CreateResumeModal({
@@ -44,7 +44,7 @@ export function CreateResumeModal({
         return;
       }
       onClose();
-      onProRequired();
+      onProRequired(res.reason);
       return;
     }
     onCreated(res.resume.id);
@@ -58,15 +58,15 @@ export function CreateResumeModal({
       aria-modal="true"
       aria-labelledby="create-resume-title"
     >
-      <div className="w-full max-w-[540px] border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-6 py-4 text-[#F5F5F2]">
+      <div className="flex max-h-[90dvh] w-full max-w-[540px] flex-col border border-[#0E0E0E] bg-[#FDFDFB] text-[#0E0E0E] shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#0E0E0E]/12 bg-[#0E0E0E] px-4 py-3.5 text-[#F5F5F2] sm:px-6 sm:py-4">
           <div>
             <p className="font-mono text-[9.5px] tracking-[0.2em] text-[#BDBDB5] uppercase">
               NEW DOCUMENT
             </p>
             <h2
               id="create-resume-title"
-              className="mt-0.5 text-[18px] font-bold tracking-[0.12em] uppercase"
+              className="mt-0.5 text-[17px] font-bold tracking-[0.12em] uppercase sm:text-[18px]"
             >
               CREATE RESUME
             </h2>
@@ -75,13 +75,13 @@ export function CreateResumeModal({
             type="button"
             onClick={onClose}
             aria-label="Close create dialog"
-            className="inline-flex h-8 w-8 items-center justify-center border border-white/20 text-[#F5F5F2] hover:bg-white hover:text-[#0E0E0E]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-[#F5F5F2] hover:bg-white hover:text-[#0E0E0E] sm:h-8 sm:w-8"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           {errorMessage && (
             <p
               role="alert"
@@ -104,7 +104,7 @@ export function CreateResumeModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Senior Frontend Engineer — Stripe"
-              className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[13.5px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E]"
+              className="mt-1.5 w-full border border-[#0E0E0E]/25 bg-white px-3.5 py-2.5 text-[16px] text-[#0E0E0E] outline-none focus:border-[#0E0E0E] sm:text-[13.5px]"
             />
           </div>
 
@@ -113,7 +113,7 @@ export function CreateResumeModal({
             <p className="font-mono text-[10px] tracking-[0.16em] text-[#52524E] uppercase">
               STARTING CONTENT
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-3">
+            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMode("starter")}
@@ -163,7 +163,7 @@ export function CreateResumeModal({
             <p className="font-mono text-[10px] tracking-[0.16em] text-[#52524E] uppercase">
               TEMPLATE EDITION
             </p>
-            <div className="mt-2 grid grid-cols-3 gap-2.5">
+            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {TEMPLATE_DEFINITIONS.map((tpl) => {
                 const allowed = canUseTemplate(tpl.id);
                 const selected = templateId === tpl.id;
@@ -174,7 +174,7 @@ export function CreateResumeModal({
                     onClick={() => {
                       if (!allowed) {
                         onClose();
-                        onProRequired();
+                        onProRequired("pro_template");
                         return;
                       }
                       setTemplateId(tpl.id);
@@ -208,18 +208,18 @@ export function CreateResumeModal({
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-[#0E0E0E]/12 pt-4">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[#0E0E0E]/12 pt-4 sm:flex-row sm:justify-end sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="border border-[#0E0E0E]/25 px-5 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E]"
+              className="w-full border border-[#0E0E0E]/25 px-5 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase hover:border-[#0E0E0E] sm:w-auto"
             >
               CANCEL
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="bg-[#0E0E0E] px-6 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-55"
+              className="w-full bg-[#0E0E0E] px-6 py-2.5 font-mono text-[10.5px] font-semibold tracking-[0.16em] text-[#F5F5F2] uppercase hover:bg-[#2A2A27] disabled:opacity-55 sm:w-auto"
             >
               {creating ? "CREATING..." : "CREATE & OPEN EDITOR"}
             </button>

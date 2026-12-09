@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { APP_NAME, ROUTES } from "@/lib/config/app";
+import { APP_NAME, PRICING, ROUTES } from "@/lib/config/app";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -27,16 +27,16 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F2] text-[#0E0E0E]">
       <header className="sticky top-0 z-30 border-b border-[#0E0E0E]/12 bg-[#EAEAE6]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-4">
           <Link
             href={ROUTES.home}
-            className="text-[18px] font-bold tracking-[0.22em] uppercase"
+            className="whitespace-nowrap text-[16px] font-bold tracking-[0.18em] uppercase sm:text-[18px] sm:tracking-[0.22em]"
           >
             {APP_NAME}
           </Link>
           <nav
             aria-label="Legal navigation"
-            className="flex items-center gap-5 font-mono text-[10.5px] tracking-[0.14em] uppercase"
+            className="flex shrink-0 items-center gap-3.5 font-mono text-[10px] tracking-[0.12em] uppercase sm:gap-5 sm:text-[10.5px] sm:tracking-[0.14em]"
           >
             <Link
               href={ROUTES.terms}
@@ -54,13 +54,13 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-12 sm:px-8 lg:py-16">
+      <main className="mx-auto max-w-5xl px-4 py-9 sm:px-8 sm:py-12 lg:py-16">
         {/* Title & Meta */}
-        <div className="border-b border-[#0E0E0E]/15 pb-8">
+        <div className="border-b border-[#0E0E0E]/15 pb-7 sm:pb-8">
           <p className="font-mono text-[10px] tracking-[0.22em] text-[#666660] uppercase">
             LEGAL DOCUMENTATION &bull; {APP_NAME}
           </p>
-          <h1 className="mt-2 text-[32px] font-extrabold leading-none tracking-[-0.02em] uppercase sm:text-[42px]">
+          <h1 className="mt-2 text-[28px] font-extrabold leading-none tracking-[-0.02em] uppercase sm:text-[42px]">
             Privacy Policy
           </h1>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.12em] text-[#52524E] uppercase">
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
         {/* Table of Contents */}
         <nav
           aria-label="Privacy Policy sections"
-          className="mt-8 border border-[#0E0E0E]/15 bg-[#FDFDFB] p-6"
+          className="mt-8 border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 sm:p-6"
         >
           <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#52524E] uppercase">
             TABLE OF CONTENTS
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
             </p>
 
             <div className="overflow-x-auto border border-[#0E0E0E]/16 bg-[#FDFDFB]">
-              <table className="w-full border-collapse text-left text-[12.5px]">
+              <table className="w-full min-w-[540px] border-collapse text-left text-[12.5px]">
                 <thead>
                   <tr className="border-b border-[#0E0E0E]/15 bg-[#EFEFEB] font-mono text-[10px] tracking-[0.14em] text-[#0E0E0E] uppercase">
                     <th className="px-4 py-3">Category</th>
@@ -192,8 +192,9 @@ export default function PrivacyPage() {
                       job title, extracted keyword count, template ID, and resume ID).
                     </td>
                     <td className="px-4 py-3">
-                      Enforcing Free-tier monthly UTC limits (10 AI uses, 2 PDF print
-                      opens) and displaying usage meters.
+                      Enforcing Free-tier monthly UTC AI limits (
+                      {PRICING.free.limits.aiUsesPerMonth} AI uses) and displaying usage
+                      meters for AI and unlimited PDF print opens.
                     </td>
                   </tr>
                 </tbody>
@@ -280,7 +281,7 @@ export default function PrivacyPage() {
               operate {APP_NAME}:
             </p>
             <div className="overflow-x-auto border border-[#0E0E0E]/16 bg-[#FDFDFB]">
-              <table className="w-full border-collapse text-left text-[12.5px]">
+              <table className="w-full min-w-[540px] border-collapse text-left text-[12.5px]">
                 <thead>
                   <tr className="border-b border-[#0E0E0E]/15 bg-[#EFEFEB] font-mono text-[10px] tracking-[0.14em] text-[#0E0E0E] uppercase">
                     <th className="px-4 py-3">Provider</th>
@@ -461,8 +462,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>PDF Print Export:</strong> Export any editable resume to a
-                text-selectable PDF using your browser&apos;s print dialog (subject to
-                Free-plan monthly print-open and template limits). Note: {APP_NAME} does
+                text-selectable PDF using your browser&apos;s print dialog (unlimited on
+                both Free and Pro plans). Note: {APP_NAME} does
                 not currently provide a self-service bulk JSON/CSV data export button; to
                 request a machine-readable copy of your data, email{" "}
                 <a
@@ -546,7 +547,7 @@ export default function PrivacyPage() {
               For privacy questions, data-access requests, or full authentication record
               erasure, contact:
             </p>
-            <div className="border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 font-mono text-[11.5px] leading-[1.8] text-[#262624]">
+            <div className="break-words border border-[#0E0E0E]/15 bg-[#FDFDFB] p-4 font-mono text-[11px] leading-[1.8] text-[#262624] sm:text-[11.5px]">
               <p>DATA CONTROLLER: {APP_NAME} (SAGUN PAUDEL)</p>
               <p>
                 PRIVACY EMAIL:{" "}
