@@ -1,12 +1,34 @@
 {
-  "name": "resume_builder",
-  "version": "0.1.0",
+  "name": "icraftcv",
+  "version": "1.0.0",
+  "description": "ICRAFTCV — Single-column ATS-friendly AI resume builder with deterministic 0–100 scoring, Gemini AI writing assistant, JD keyword matching, real-time cloud sync, and text-selectable US Letter & A4 PDF export.",
   "private": true,
+  "license": "MIT",
+  "author": "Sagun Paudel",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sagun4/Resume-Builder.git"
+  },
+  "keywords": [
+    "resume-builder",
+    "ats",
+    "nextjs",
+    "react",
+    "tailwindcss",
+    "neon",
+    "drizzle-orm",
+    "gemini-ai",
+    "hono"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
