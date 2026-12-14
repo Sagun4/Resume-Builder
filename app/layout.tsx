@@ -39,6 +39,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
+    url: APP_URL,
     title: `${APP_NAME} — ${APP_TAGLINE}`,
     description: APP_DESCRIPTION,
     siteName: APP_NAME,

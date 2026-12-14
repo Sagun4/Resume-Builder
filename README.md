@@ -1,8 +1,31 @@
 # ICRAFTCV
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-icraftcv.vercel.app-0E0E0E?style=for-the-badge&logo=vercel&logoColor=white)](https://icraftcv.vercel.app/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0E0E0E?style=for-the-badge)](./LICENSE)
+[![Next.js 16.5](https://img.shields.io/badge/Next.js-16.5-0E0E0E?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React 19](https://img.shields.io/badge/React-19-0E0E0E?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-0E0E0E?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-0E0E0E?style=for-the-badge&logo=tailwindcss&logoColor=06B6D4)](https://tailwindcss.com/)
+
 **Single-column ATS-friendly AI resume builder** with real-time 0–100 deterministic ATS scoring, Google Gemini AI writing tools, job-description keyword matching, live cloud sync, and text-selectable US Letter & A4 PDF export.
 
+[**Open Live App**](https://icraftcv.vercel.app/) &middot; [**Report Bug**](https://github.com/Sagun4/Resume-Builder/issues) &middot; [**Contributing**](./CONTRIBUTING.md) &middot; [**Security Policy**](./SECURITY.md) &middot; [**MIT License**](./LICENSE)
+
 Built with **Next.js 16**, **React 19**, **Tailwind CSS v4**, **Neon Postgres (Drizzle ORM)**, **Neon Auth**, **Neon Realtime**, **Neon Functions (Hono)**, and the **Google Gemini API**.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Plans & Quotas](#plans--quotas)
+- [Tech Stack](#tech-stack)
+- [Architecture Overview](#architecture-overview)
+- [Getting Started](#getting-started)
+- [Available Scripts](#available-scripts)
+- [Deployment](#deployment)
+- [Contributing & Security](#contributing--security)
+- [License](#license)
 
 ---
 
@@ -147,7 +170,7 @@ npx neon env pull
 
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `NEXT_PUBLIC_APP_URL` | Yes | Canonical app URL (e.g., `http://localhost:3000` or your Vercel domain) |
+| `NEXT_PUBLIC_APP_URL` | Yes | Canonical app URL (e.g., `http://localhost:3000` locally or `https://icraftcv.vercel.app` in production) |
 | `DATABASE_URL` | Yes | Pooled Neon Postgres connection string |
 | `DATABASE_URL_UNPOOLED` | Yes | Direct Neon Postgres connection string for Drizzle migrations |
 | `NEON_AUTH_BASE_URL` | Yes | Neon Auth base URL |

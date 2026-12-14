@@ -6,7 +6,7 @@ export const APP_DESCRIPTION =
   "Build clean, single-column ATS-friendly resumes, tailor bullets and summaries with AI, check your live 0–100 ATS score and job-description keyword match, and export text-selectable Letter or A4 PDFs.";
 
 export const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://icraftcv.vercel.app";
 
 export const ROUTES = {
   home: "/",
